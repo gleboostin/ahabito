@@ -38,7 +38,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",
-    "@types/node": "22.19.19",
+    "@types/node": "26.6.12",
     "@types/three": "0.187.0",
     "esbuild": "0.28.2",
     "typescript": "5.9.3"
