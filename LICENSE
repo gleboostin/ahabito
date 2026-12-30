@@ -19,15 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----------------------------------------------------------------------------
-
-The MIT License above covers the source code of this repository.
-
-The educational content in content/demo/ (lessons, exercises, explanations
-and other course texts) is licensed under the Creative Commons
-Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0); see
-content/demo/LICENSE.md and https://creativecommons.org/licenses/by-sa/4.0/legalcode.
-
-The Manrope font in dist/assets/ is distributed under the SIL Open Font
-License 1.1; see dist/assets/OFL-Manrope.txt.
