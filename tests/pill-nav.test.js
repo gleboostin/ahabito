@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createPillNav } from '../dist/pill-nav.js';
+
+class Element {
+  constructor(rect={left:0,top:0,width:0,height:0}){this.rect=rect;this.style={};this.handlers=new Map();this.attrs=new Map();this.isConnected=true;this.clientLeft=0;}
+  getBoundingClientRect(){return this.rect;}
+  addEventListener(name,handler){this.handlers.set(name,handler);}
+  removeEventListener(name){this.handlers.delete(name);}
+  setAttribute(name,value){this.attrs.set(name,String(value));}
+  removeAttribute(name){this.attrs.delete(name);}
+  contains(item){return this.items?.includes(item)||item===this;}
+}
+
+function fixture(){
+  const links=Array.from({length:5},(_,index)=>new Element({left:index*88,top:6,width:82,height:56}));
+  const stage=new Element({left:0,top:0,width:440,height:68}),indicator=new Element();
+  const doc={hidden:false,addEventListener(){},removeEventListener(){}};
+  const win={matchMedia:()=>({matches:false,addEventListener(){},removeEventListener(){}}),addEventListener(){},removeEventListener(){}};
+  doc.defaultView=win;
+  const nav=new Element({left:0,top:0,width:440,height:68});nav.ownerDocument=doc;nav.items=links;
+  nav.querySelector=selector=>selector==='.pill-nav__stage'?stage:selector==='.pill-nav__indicator'?indicator:null;
+  nav.querySelectorAll=()=>links;
+  return {nav,links,indicator};
+}
+
+test('PillNav positions a visible pill, switches active links after suspension and tracks hover',()=>{
+  const {nav,links,indicator}=fixture(),pill=createPillNav(nav);
+  pill.setActive(2,{animate:false});
+  assert.equal(indicator.style.width,'82px');
+  assert.equal(indicator.style.height,'56px');
+  assert.match(indicator.style.transform,/translate3d\(176px/);
+  pill.suspend();pill.setActive(4,{animate:false});
+  assert.match(indicator.style.transform,/translate3d\(352px/,'showing another route resumes layout measurement');
+  nav.handlers.get('pointerover')({target:{closest:()=>links[1]}});
+  assert.equal(links[1].attrs.get('data-hover'),'true');
+  assert.equal(links[4].attrs.has('data-hover'),false);
+  nav.handlers.get('focusout')({relatedTarget:links[2]});
+  assert.equal(links[1].attrs.get('data-hover'),'true','moving within the nav keeps the hover until focusin');
+  nav.handlers.get('focusout')({relatedTarget:null});
+  assert.equal(links[1].attrs.has('data-hover'),false,'leaving the nav clears the temporary highlight');
+  assert.match(indicator.style.transform,/translate3d\(352px/,'the indicator returns to the active route');
+  pill.destroy();
+  assert.equal(nav.handlers.has('focusout'),false);
+});

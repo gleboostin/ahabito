@@ -1,0 +1,50 @@
+node_modules/
+build/
+preview/
+*.tar.gz
+.DS_Store
+
+# Local textbook extraction (not app assets)
+tmp/
+backups/
+
+# Local SQLite databases (DATABASE_PATH) and their WAL/journal files
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.db
+*.db-*
+
+# Local previews, verification output and hosting connection metadata
+artifacts/
+.taste-skill/
+.impeccable/
+.openai/
+.wrangler/
+supabase/.temp/
+
+# Local credentials (templates may be committed)
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+!.env.example
+!.env.template
+
+# Personal files and local AI-agent configuration
+profile-card/
+.agents/
+.codex/
+.claude/
+
+# Real Cloudflare config with database IDs; commit wrangler.example.toml instead
+wrangler.toml
+
+# Installed content pack (scripts/content-pack.mjs); never commit it
+dist/pack/
+.content-pack/
+.content-pack.staging/
+.content-pack.staging.tar.gz
+dist/.pack-staging/
+tests/pack/

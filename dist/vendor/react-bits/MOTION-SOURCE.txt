@@ -1,0 +1,46 @@
+React Bits AnimatedContent and CountUp — Ahabito application adaptations
+
+Author: David Haz
+License: MIT + Commons Clause License Condition v1.0 (see LICENSE.md)
+Retrieved and reviewed: 2026-11-11
+Repository: https://github.com/DavidHDev/react-bits
+Pinned commit: 4dc7b5b7772e1217c8fb8d2a7aa074302180e5b4
+Component documentation:
+https://reactbits.dev/animations/animated-content
+https://reactbits.dev/text-animations/count-up
+
+Original source files at that commit:
+src/content/Animations/AnimatedContent/AnimatedContent.jsx
+SHA-256: f18acb24614948733f8351479f03a06d3052ddacfb291e4cbaccead58499bab2
+
+src/content/TextAnimations/CountUp/CountUp.jsx
+SHA-256: 7c3d3b6cdbd6957484fd7f3a2149d9cd56ad3e4df11437e09dcfa84225b648e3
+
+LICENSE.md
+SHA-256: 4bdd1fa59a6b7d5954bc3b213dbc34e455c635a94bbcecf9293553797d0fad02
+
+Adapted files: ../../reactbits-motion.js, ../../reactbits-motion.css,
+../../interface-motion.js. The app's tutor renderer calls createTutorMotion.
+
+AnimatedContent adaptation:
+The source's vertical from/to transform, opacity, configurable distance,
+duration and per-child stagger are adapted for native Web Animations on DOM
+nodes. Mount/route transitions replace its GSAP/ScrollTrigger integration.
+For reading surfaces, travel is only 8–14 px, duration 260–360 ms, and initial
+opacity is 0.3. No blur, perspective, wipe, scale or delayed disappearance is
+used. Chat message sequence IDs prevent old messages replaying after rerenders.
+
+CountUp adaptation:
+The source's count mode interpolates from/to with exponential easing and
+restores the exact final formatted value. Ahabito adapts its normalized expo
+easing in requestAnimationFrame for nonnegative integer statistics only, for
+520 ms. The DOM contains the true value before scripts run; stop/visibility
+change/reduced-motion/route cleanup restores that exact text and accessible
+label. No rolling digit, spring, hover replay or compact-number modes are used.
+
+These are deliberate DOM adaptations, not the original React components or a
+claim that React, GSAP or Motion is installed. They have no background loop,
+fetch, tracking or model calls. Native reduced-motion preference, hidden-page
+cancellation and explicit destroy cleanup are supported.
+
+This adapted code is included as part of the Ahabito application only.

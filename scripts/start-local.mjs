@@ -1,0 +1,24 @@
+import { resolve } from 'node:path';
+import { createStaticServer } from '../server.mjs';
+import { prepareProductionData } from '../server/production-data.ts';
+import { createRailwayEnvironment } from '../server/railway-runtime.js';
+import { handleApi } from '../server/api.js';
+import { createWebhookHandler } from '../bot/src/webhook.js';
+import { ensureAdminAccount } from '../server/admin-bootstrap.js';
+
+const port = Number(process.env.PORT || 4173);
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be between 1 and 65535');
+const directory = resolve('build');
+const settings = { ...process.env,
+  DATABASE_PATH: process.env.DATABASE_PATH || resolve('tmp/ahabito.sqlite'),
+  APP_ORIGIN: process.env.APP_ORIGIN || `http://127.0.0.1:${port}`,
+};
+await prepareProductionData(settings, { publicDirectory: directory });
+const env = await createRailwayEnvironment(settings, { publicDirectory: directory });
+try { await ensureAdminAccount(env); } catch { console.log('admin_bootstrap: failed'); }
+const server = createStaticServer({ directory, production: false, env, api: handleApi, webhook: createWebhookHandler() });
+server.listen(port, '127.0.0.1', () => console.log(`Local: http://127.0.0.1:${port}`));
+for (const signal of ['SIGINT','SIGTERM']) process.once(signal, () => server.close(() => {
+  env.ACCOUNTS_DB.close();
+  process.exit(0);
+}));

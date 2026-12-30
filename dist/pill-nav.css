@@ -1,0 +1,20 @@
+/* Ahabito palette adaptation of React Bits PillNav for the mobile dock. */
+#bottom-nav-root[hidden],.is-lesson #bottom-nav-root,.is-onboarding #bottom-nav-root{display:none!important}
+.pill-nav{position:fixed;z-index:30;inset:auto 0 0;display:block;padding:8px 20px max(16px,env(safe-area-inset-bottom));background:transparent;pointer-events:none;-webkit-tap-highlight-color:transparent}
+.pill-nav__stage{position:relative;isolation:isolate;box-sizing:border-box;width:100%;max-width:620px;height:72px;margin:0 auto;padding:5px;border:1px solid rgb(255 255 255/.9);border-radius:100px;background:rgb(247 247 248 / .92);box-shadow:0 10px 35px -17px rgb(23 25 29 / .3);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);pointer-events:auto;overflow:hidden}
+.pill-nav__indicator{position:absolute;z-index:0;inset:0 auto auto 0;width:0;height:0;border-radius:100px;background:linear-gradient(115deg,var(--c-ink),var(--c-ink-2));opacity:0;pointer-events:none;will-change:transform,width}
+.pill-nav__links{position:relative;z-index:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:2px;width:100%;height:100%}
+.pill-nav__item{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-width:0;min-height:44px;height:100%;padding:6px 2px;border-radius:100px;color:var(--muted);background:transparent;font-size:13px;font-weight:550;line-height:1.2;text-align:center;text-decoration:none;transition:color .18s ease}
+.pill-nav__item>.icon{width:22px;height:22px;flex:0 0 22px;stroke-width:1.7}
+.pill-nav .pill-nav__item[aria-current="page"],.pill-nav .pill-nav__item.active,.pill-nav .pill-nav__item[data-hover="true"]{color:var(--c-surface);background:transparent}
+.pill-nav .pill-nav__item[aria-current="page"]>.icon,.pill-nav .pill-nav__item.active>.icon,.pill-nav .pill-nav__item[data-hover="true"]>.icon{color:var(--c-surface);stroke:currentColor}
+.pill-nav .pill-nav__item[aria-current="page"] .pill-nav__label,.pill-nav .pill-nav__item.active .pill-nav__label,.pill-nav .pill-nav__item[data-hover="true"] .pill-nav__label{color:var(--c-surface)}
+.pill-nav__item:hover:not([aria-current=page]){color:var(--ink)}
+.pill-nav__item:focus-visible{z-index:2;outline:2px solid var(--ink);outline-offset:-2px}
+.pill-nav__label{display:flex;align-items:center;justify-content:center;min-height:2.25em;max-width:100%;white-space:normal;line-height:1.12}
+.workspace{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
+.toast{bottom:calc(105px + env(safe-area-inset-bottom))}
+@media(min-width:960px){#bottom-nav-root{display:none}.workspace{padding-bottom:0}.toast{bottom:24px}}
+@media(max-width:520px){.pill-nav{padding-inline:12px}.pill-nav__item{font-size:12px}}
+@media(max-width:360px){.pill-nav{padding-inline:8px}.pill-nav__stage{padding:4px}.pill-nav__item{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.pill-nav__indicator,.pill-nav__item{transition:none!important}}

@@ -1,0 +1,295 @@
+/* Porcelain / Carbon / Ultramarine. Shared Ahabito palette and type system. */
+:root {
+  --ah-sand: var(--c-surface-3);
+  --ah-wine: var(--c-ink);
+  --ah-wine-hover: var(--c-ink-2);
+  --ah-accent-hover: var(--c-primary-hover);
+  --ah-sky: var(--c-primary);
+  --ah-accent: var(--c-primary);
+  --ah-accent-soft: var(--c-primary-soft);
+  --ah-carbon: var(--c-ink);
+  --ah-canvas: var(--c-canvas);
+  --ah-surface: var(--c-surface);
+  --ah-line: var(--c-line);
+  --ah-muted: var(--c-muted);
+  --ah-font-display: 'Manrope', sans-serif;
+  --ah-font-ui: 'Manrope', sans-serif;
+  --radius-control: 12px;
+  --radius-card: 12px;
+  --radius-panel: 12px;
+}
+
+:root,
+body,
+body.is-today,
+body:not(.is-today),
+body:not(.is-today):not(.is-onboarding) {
+  --font: var(--ah-font-ui);
+  --paper: var(--ah-canvas);
+  --white: var(--ah-surface);
+  --cream: var(--ah-sand);
+  --ink: var(--ah-wine);
+  --ink-rgb: 23 25 29;
+  --ink-soft: var(--c-ink-2);
+  --accent: var(--ah-accent);
+  --accent-hover: var(--ah-accent-hover);
+  --accent-soft: var(--ah-accent-soft);
+  --muted: var(--ah-muted);
+  --learning-muted: var(--ah-muted);
+  --line: var(--ah-line);
+  --line-strong: var(--c-line-strong);
+  --surface-soft: var(--c-surface-3);
+  --accent-soft: var(--ah-accent-soft);
+  --focus: var(--ah-accent);
+  --mentor-border: var(--ah-line);
+  --mentor-glass: var(--ah-surface);
+  --mentor-shadow: none;
+  color: var(--ah-carbon);
+  background: var(--ah-canvas);
+}
+
+body .workspace.editorial-workspace { background: transparent; }
+body .site-policy-footer { border-color: var(--ah-line); color: var(--ah-muted); padding-bottom: 32px; }
+body .site-policy-footer a { display: inline-flex; align-items: center; min-height: 44px; }
+body :is(.card-nav__link, .card-nav__logo, .pill-nav__item):focus-visible {
+  outline: 2px solid var(--ah-accent);
+  outline-offset: 3px;
+}
+body :is(.account-auth-card, .registration-card, .page-heading, .section-intro__copy,
+  .subject-space__heading, .account-profile__heading, .rating-heading,
+  .student-chat__heading, .tutor-page-heading) h1,
+body .tutor-welcome h2 {
+  color: var(--ah-wine);
+  font-family: var(--ah-font-display);
+  font-weight: 750;
+  letter-spacing: -.035em;
+  line-height: 1.1;
+}
+body :is(.account-profile__heading, .rating-heading, .student-chat__heading) h1 {
+  font-size: clamp(36px, 4vw, 48px);
+}
+body .tutor-page-heading h1 { font-size: 36px; }
+body:not(.is-today) .workspace :is(.page-heading, .subject-space__heading, .section-intro__copy) h1 {
+  color: var(--ah-wine);
+  font-family: var(--ah-font-display);
+  font-size: clamp(36px, 4vw, 48px);
+  font-weight: 750;
+  letter-spacing: -.035em;
+  line-height: 1.1;
+}
+body .account-auth-page .account-auth-card h1,
+body .registration-quiz .quiz-stage h1 { font-size: clamp(32px, 4vw, 40px); font-weight: 750; line-height: 1.12; }
+
+/* The original wordmark is retained. A shared SVG filter removes its baked
+   cream background and colours the lettering; no replacement logo is drawn. */
+body .card-nav { max-width: 1328px; margin: 0 auto; padding: 14px 24px 0; }
+body .card-nav .card-nav__panel {
+  border: 1px solid var(--ah-line);
+  border-radius: 16px !important;
+  background: var(--ah-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body .card-nav .card-nav__bar { min-height: 64px; gap: 24px; padding: 7px 24px; }
+body .card-nav__logo img,
+body .account-auth-brand img { filter: url(#ah-wordmark-wine); mix-blend-mode: normal; }
+body .card-nav__link { min-height: 44px; padding: 10px 16px; color: var(--ah-muted); font-size: 14px; font-weight: 500; }
+body .card-nav__link::after { display: none; }
+body .card-nav__link:hover { color: var(--ah-wine); background: var(--surface-soft); }
+body .card-nav__link[aria-current="page"] { color: var(--ah-surface); background: var(--ah-accent); }
+body .card-nav__count { background: var(--ah-accent); color: var(--ah-surface); }
+body .site-header { background: var(--ah-canvas); border-color: var(--ah-line); box-shadow: none; }
+
+/* Keep the live indicator and hover/focus behaviour from PillNav. */
+body .pill-nav__stage {
+  background: var(--ah-surface);
+  border-color: var(--ah-line);
+  border-radius: 20px;
+  box-shadow: 0 6px 24px rgb(23 25 29 / .06);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body .pill-nav__indicator { background: var(--ah-accent); border-radius: 16px; }
+body .pill-nav__item { border-radius: 16px; color: var(--ah-muted); font-weight: 500; }
+body .pill-nav .pill-nav__item:is([aria-current="page"], .active, [data-hover="true"]),
+body .pill-nav .pill-nav__item:is([aria-current="page"], .active, [data-hover="true"]) :is(.icon, .pill-nav__label) {
+  color: var(--ah-surface);
+}
+/* The single live pill follows hover/focus; keep the uncovered active item legible. */
+body .pill-nav:has(.pill-nav__item[data-hover="true"]:not([aria-current="page"])) .pill-nav__item[aria-current="page"],
+body .pill-nav:has(.pill-nav__item[data-hover="true"]:not([aria-current="page"])) .pill-nav__item[aria-current="page"] :is(.icon, .pill-nav__label) {
+  color: var(--ah-muted);
+}
+
+/* Primary controls share the same material without changing their disabled,
+   pending, correct or incorrect states. */
+body:not(.is-today) .button.button-primary:not(:disabled),
+body .account-auth-card .button-primary:not(:disabled),
+body .account-profile__current .button,
+body .tutor-lesson button,
+body .tutor-composer__send:is(.is-armed, .is-busy) {
+  color: var(--ah-surface);
+  background: var(--ah-accent);
+  border-color: var(--ah-accent);
+  box-shadow: none;
+}
+body:not(.is-today) .button.button-primary:hover:not(:disabled),
+body .account-auth-card .button-primary:hover:not(:disabled),
+body .account-profile__current .button:hover:not(:disabled),
+body .tutor-lesson button:hover:not(:disabled),
+body .tutor-composer__send:is(.is-armed, .is-busy):hover:not(:disabled) {
+  background: var(--ah-accent-hover);
+  border-color: var(--ah-accent-hover);
+  box-shadow: none;
+}
+body:not(.is-today) :is(.lesson-page, .theory-reader) .button.button-primary:hover:not(:disabled) {
+  background: var(--ah-accent-hover);
+  border-color: var(--ah-accent-hover);
+}
+body:not(.is-today) :is(.button.button-ghost, .button.button-cream) {
+  color: var(--ah-wine);
+  border-color: var(--ah-line);
+  background: var(--ah-surface);
+}
+body:not(.is-today) :is(.button.button-ghost, .button.button-cream):hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+
+/* Registration uses a calm panel, with the existing step and validation flow. */
+body .account-auth-page,
+body .account-auth-backdrop { color: var(--ah-wine); background: var(--ah-canvas); }
+body .account-auth-orbit,
+body .account-auth-sphere,
+body .account-auth-cube { display: none; }
+body .account-auth-card {
+  border: 1px solid var(--ah-line);
+  border-radius: 16px !important;
+  background: var(--ah-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body .account-auth-page :is(.account-auth-lead, .account-auth-switch,
+  .account-auth-note, .account-auth-status, .account-auth-field-hint,
+  .account-auth-guest p, .account-auth-legal, .registration-progress,
+  .registration-caption, .quiz-privacy, .onboarding-privacy) { color: var(--ah-muted); }
+body .account-auth-page :is(.account-auth-field, .account-password-toggle,
+  .account-auth-switch button, .account-auth-guest > .text-link,
+  .registration-toolbar .icon-button) { color: var(--ah-wine); }
+body .account-auth-page .account-auth-field input {
+  color: var(--ah-wine);
+  background: var(--ah-surface);
+  border-color: var(--ah-line);
+}
+body .account-auth-page .account-auth-field input:focus {
+  border-color: var(--ah-accent);
+  background: var(--ah-surface);
+  box-shadow: 0 0 0 3px rgb(36 76 255 / .12);
+}
+body .account-auth-page .account-auth-field input::placeholder { color: var(--ah-muted); }
+body .account-auth-page .registration-progress > div { background: var(--surface-soft); }
+body .account-auth-page .registration-progress > div > span { background: var(--ah-accent); }
+body .registration-quiz.setup-quiz .quiz-answer {
+  border-color: var(--ah-line);
+  background: var(--ah-surface);
+  color: var(--ah-wine);
+  box-shadow: none;
+}
+body .registration-quiz.setup-quiz .quiz-answer:hover:not(:disabled) { background: var(--surface-soft); box-shadow: none; }
+body .registration-quiz.setup-quiz .quiz-answer:is(.is-selected, [aria-pressed="true"]) {
+  color: var(--ah-surface);
+  border-color: var(--ah-accent);
+  background: var(--ah-accent);
+  box-shadow: none;
+}
+body .registration-quiz.setup-quiz .quiz-answer:is(.is-selected, [aria-pressed="true"]) .quiz-answer-copy :is(strong, small) { color: var(--ah-surface); }
+
+/* Profile cards group existing information instead of adding decorative data. */
+body .account-profile { --profile-line: var(--ah-line); --profile-secondary: var(--ah-muted); }
+body .workspace.editorial-workspace .account-profile .account-identity {
+  padding: 24px;
+  border: 1px solid var(--ah-line);
+  border-radius: 16px;
+  background: var(--ah-surface);
+}
+body .workspace.editorial-workspace .account-profile .account-identity-avatar { background: var(--ah-wine); color: var(--ah-surface); }
+body .account-profile__overview {
+  padding: 24px;
+  border: 1px solid var(--ah-line);
+  border-radius: 16px;
+  background: var(--ah-surface);
+}
+body .account-profile__metrics dd { font-family: var(--ah-font-display); font-weight: 500; }
+body .account-profile__current { padding: 24px; border: 0; background: var(--ah-sky); }
+body .account-profile__current :is(h2, .account-profile__current-copy > span, .account-profile__current-copy h3) { color: var(--ah-surface); }
+body .account-profile__current .button { background: var(--ah-wine); border-color: var(--ah-wine); }
+body .account-period-stats > div { background: var(--surface-soft); }
+body .account-profile__grid { gap: 24px; }
+body .account-profile__details,
+body .account-profile__achievement-section {
+  padding: 24px;
+  border: 1px solid var(--ah-line);
+  border-radius: 16px;
+  background: var(--ah-surface);
+}
+
+/* Lessons and conversations keep their working content layout and state cues. */
+body:not(.is-today) :is(.lesson-page, .theory-reader) {
+  --learning-surface: var(--ah-surface);
+  --learning-border: var(--ah-line);
+  --learning-shadow: none;
+}
+body .tutor-message--user { background: var(--surface-soft); color: var(--ah-wine); }
+body .tutor-lesson { padding: 20px; border: 1px solid var(--ah-line); background: var(--ah-surface); }
+body .tutor-composer,
+body .tutor-composer.is-armed,
+body .tutor-prompt-menu { border-color: var(--ah-line); background: var(--ah-surface); box-shadow: none; }
+body .tutor-composer:focus-within { border-color: var(--ah-accent); box-shadow: 0 0 0 2px rgb(36 76 255 / .12); }
+body .tutor-composer textarea::placeholder,
+body :is(.tutor-chat__note, .tutor-composer__topic, .tutor-composer__hint, .tutor-prompt-option small) { color: var(--ah-muted); }
+body .tutor-composer__send:not(.is-armed):not(.is-busy) { background: var(--surface-soft); color: var(--ah-muted); }
+body .tutor-prompt-option:hover,
+body .tutor-prompt-option.is-active { background: var(--surface-soft); }
+body .tutor-progress__stats { gap: 16px; }
+body .tutor-progress__stats > div { padding: 20px; border: 1px solid var(--ah-line); border-radius: 16px; background: var(--ah-surface); }
+body .tutor-progress__stats strong { font-family: var(--ah-font-display); }
+body :is(.student-chat__layout, .rating-table, .social-empty, .social-loading),
+body .rating-successes__grid article {
+  border-color: var(--ah-line);
+  border-radius: 16px;
+  background: var(--ah-surface);
+  box-shadow: none;
+}
+body .student-chat__composer { background: var(--ah-surface); }
+body .chat-privacy-setting { background: var(--surface-soft); }
+body .student-chat__contact.is-selected { background: var(--c-primary-soft); }
+body .rating-row.is-current { background: var(--c-primary-soft); }
+body .admin-tabs [aria-current="page"], body .admin-button--primary { color: var(--ah-surface); background: var(--ah-accent); border-color: var(--ah-accent); }
+body .admin-tabs [aria-current="page"]:hover, body .admin-button--primary:hover:not(:disabled) { color: var(--ah-surface); background: var(--ah-accent-hover); border-color: var(--ah-accent-hover); }
+body .rating-successes__grid article:first-child { background: var(--ah-sand); }
+body .rating-successes__grid article:nth-child(2) { background: var(--ah-sky); }
+
+@media (max-width: 959px) {
+  body .pill-nav { background: var(--ah-canvas); }
+  body .site-policy-footer { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  body .card-nav { width: 100%; padding: 0; }
+  body .card-nav .card-nav__panel { border: 0; border-radius: 0 !important; background: var(--ah-canvas); }
+  body .card-nav .card-nav__bar { min-height: 70px; gap: 0; padding: 10px 16px; }
+}
+@media (min-width: 960px) and (max-width: 1100px) {
+  body .card-nav .card-nav__bar { gap: 18px; padding-inline: 20px; }
+  body .card-nav__links { gap: 8px; }
+  body .card-nav__link { padding-inline: 8px; font-size: 13px; }
+  body .card-nav__links--right { grid-template-columns: repeat(3,auto); justify-content: end; }
+}
+@media (max-width: 600px) {
+  body .account-profile__overview,
+  body .workspace.editorial-workspace .account-profile .account-identity,
+  body .account-profile__details,
+  body .account-profile__achievement-section { padding: 20px; }
+  body .account-profile__metrics > div { padding-inline: 12px; }
+  body .account-profile__metrics > div:first-child { padding-left: 0; }
+  body .tutor-progress__stats { gap: 10px; }
+  body .tutor-progress__stats > div { padding: 14px; }
+}
