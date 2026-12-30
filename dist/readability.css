@@ -1,0 +1,101 @@
+/* Shared reading scale. Load after the surface styles so old 10–12px labels
+   cannot silently return on small screens. Typography is independent of layout. */
+:root,
+body,
+body.is-today {
+  --font: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ink-soft: var(--c-ink-2);
+  --muted: var(--c-muted);
+  --learning-muted: var(--c-muted);
+}
+html { text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+body :is(button, input, textarea, select) { font-family: var(--font); letter-spacing: 0; }
+body :is(h1, h2, h3, h4) { font-family: var(--font); font-weight: 600; }
+body strong { font-weight: 600; }
+body :is(.button, .button.button-primary, .button.button-ghost, .button.button-cream, .text-link) {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+body :is(.page-heading h1, .section-intro__copy h1, .subject-space__heading h1, .rating-page h1) {
+  font-weight: 600;
+  letter-spacing: -.025em;
+}
+body .card-nav__link { font-size: 16px; font-weight: 500; }
+body .gooey-nav .nav-item { font-weight: 500; line-height: 1.25; }
+body .site-policy-footer { font-size: 13px; line-height: 1.6; }
+
+/* Keep the established home composition and logo, with calmer type. */
+body.is-today .mentor-home.editorial-home .home-title { font-weight: 600; letter-spacing: -.03em; }
+body.is-today .mentor-home .home-search-prompt,
+body.is-today .mentor-home .study-search input { font-size: 17px; font-weight: 400; }
+body.is-today :is(.about-intro p, .about-tool p) { font-size: 16px; line-height: 1.65; }
+body.is-today :is(.about-scroll, .about-tool-link) { font-size: 14px; font-weight: 500; }
+body.is-today :is(.about-intro h2, .about-tool h3) { font-weight: 600; letter-spacing: -.02em; }
+
+/* Login and step-by-step registration: readable labels and comfortable inputs. */
+body .account-auth-page .account-auth-card h1,
+body .registration-quiz .quiz-stage h1 { font-weight: 600; letter-spacing: -.025em; line-height: 1.25; }
+body .account-auth-page :is(.account-auth-lead, .quiz-lead, .quiz-test-details) { font-size: 16px; line-height: 1.6; }
+body .account-auth-page .account-auth-field { font-size: 14px; font-weight: 500; }
+body .account-auth-page .account-auth-field input { font-size: 17px; font-weight: 400; }
+body .account-auth-page .account-auth-field input::placeholder { font-size: 16px; color: var(--c-muted); }
+body .account-auth-page :is(.account-auth-switch, .account-auth-note, .account-auth-error, .account-auth-info, .account-auth-status) { font-size: 14px; line-height: 1.6; }
+body .account-auth-page :is(.account-auth-field-hint, .account-auth-guest p, .account-auth-legal, .registration-progress, .registration-caption, .onboarding-privacy, .quiz-privacy) { font-size: 13px; line-height: 1.6; }
+body .account-auth-page :is(.account-auth-form fieldset > .button, .quiz-actions .button, .adaptive-next .button) { font-size: 16px; font-weight: 500; }
+body .account-auth-page :is(.account-auth-guest > .text-link, .quiz-actions .text-link, .registration-toolbar .text-link) { font-size: 14px; font-weight: 500; }
+body .registration-quiz.setup-quiz .quiz-answer-copy strong { font-size: 17px; font-weight: 500; line-height: 1.4; }
+body .registration-quiz.setup-quiz .quiz-answer-copy small { font-size: 15px; line-height: 1.4; }
+body .registration-diagnostic :is(.adaptive-question-tags > span, .adaptive-progress-meta, .adaptive-foundation-note, .adaptive-skip-options strong) { font-size: 13px; line-height: 1.5; }
+body .registration-diagnostic .answer-option { font-size: 17px; line-height: 1.5; }
+body .registration-complete :is(.slide-commit__label, .assessment-loading-status) { font-size: 16px; font-weight: 500; }
+body .registration-complete :is(.slide-commit__hint, .slide-commit__fallback) { font-size: 14px; line-height: 1.6; }
+
+/* Lessons: keep formulas prominent, and explanations easy to scan. */
+body:not(.is-today) .lesson-page :is(.course-context, .course-context > span, .lesson-step-label, .lesson-progress-row > span, .course-outline-position, .course-outline-note, .course-practice-counter, .eyebrow) { font-size: 14px; line-height: 1.5; letter-spacing: 0; }
+body:not(.is-today) .course-page .course-outline > summary { font-size: 15px; font-weight: 500; }
+body:not(.is-today) .course-page .course-outline li strong { font-size: 15px; font-weight: 500; }
+body:not(.is-today) .course-page .course-outline li small { font-size: 14px; }
+body:not(.is-today) .lesson-page :is(.course-question, .recap-question) h1 { font-size: clamp(24px, 3vw, 30px); font-weight: 600; line-height: 1.4; letter-spacing: -.015em; }
+body:not(.is-today) .course-page .theory-page h1 { font-size: clamp(26px, 3.2vw, 34px); font-weight: 600; letter-spacing: -.02em; }
+body:not(.is-today) :is(.theory-reading > p, .course-theory-section p, .recap-theory > p, .course-example p, .notebook-task) { font-size: 17px; line-height: 1.7; }
+body:not(.is-today) .lesson-page :is(.course-lead, .course-pace-note, .question-instruction, .course-feedback p, .recap-feedback p, .recap-repair-note p, .answer-feedback p, .course-notes li) { font-size: 16px; line-height: 1.65; }
+body:not(.is-today) .lesson-page :is(.course-proof summary, .course-notation summary, .course-repair-theory > summary, .course-notebook summary, .theory-rule-reference summary, .course-pause, .course-help) { font-size: 15px; font-weight: 500; }
+body .lesson-page :is(.theory-page-count, .theory-terms dt, .theory-terms dd, .notebook-lines .notebook-explanation, .notebook-caption) { font-size: 14px; line-height: 1.6; }
+body .lesson-page :is(.button, .theory-page-actions .button, .answer-options .answer-option) { font-size: 16px; font-weight: 500; }
+body .lesson-page .course-writing textarea { font-size: 17px; line-height: 1.65; }
+
+/* Older progress and library screens share the same readable supporting scale. */
+body:not(.is-today) .workspace :is(.breadcrumbs, .results-caption, .class-progress-label, .subject-count, .topic-description, .topic-meta, .chapter-copy small, .subject-material__copy > span, .personal-plan-reason, .personal-plan-meta, .study-subject, .study-session-format) { font-size: 14px; line-height: 1.55; }
+body:not(.is-today) .workspace :is(.topic-card-body > strong, .chapter-copy strong, .subject-material__copy strong, .personal-plan-title) { font-size: 17px; font-weight: 500; line-height: 1.5; }
+body:not(.is-today) .workspace .profile-stats > div > span { font-size: 14px; line-height: 1.5; }
+body:not(.is-today) .workspace :is(.achievement h3, .review-banner p, .page-heading p) { font-size: 16px; line-height: 1.6; }
+body:not(.is-today) .workspace :is(.achievement-label, .achievement.earned .achievement-label) { font-size: 13px; font-weight: 500; }
+
+/* Dense administration labels still need to be readable. Code IDs stay monospace. */
+body .admin-page :is(.admin-button, .admin-search label, .admin-result-count, .admin-table th, .admin-user-meta dt, .admin-user-meta dd, .admin-metric span, .admin-pagination > span, .admin-badge) { font-size: 14px; line-height: 1.5; }
+body .admin-page :is(.admin-panel-heading p, .admin-table, .admin-table td:first-child > span) { font-size: 15px; line-height: 1.6; }
+body .admin-page :is(input, textarea, select) { font-size: 16px; }
+body .admin-page .admin-eyebrow { font-size: 13px; font-weight: 500; letter-spacing: .035em; }
+
+@media (max-width: 767px) {
+  body .gooey-nav .nav-item { font-size: 12px; }
+  body.is-today .mentor-home .home-search-prompt,
+  body.is-today .mentor-home .study-search input { font-size: 16px; }
+  body.is-today :is(.about-intro p, .about-tool p) { font-size: 15px; }
+  body .account-auth-page .account-auth-card h1,
+  body .registration-quiz .quiz-stage h1 { font-size: 28px; }
+}
+@media (max-width: 359px) {
+  /* Five navigation labels must fit a 320px screen without horizontal scroll. */
+  body .gooey-nav .nav-item { font-size: 11.5px; }
+  body .account-auth-page .account-auth-card h1,
+  body .registration-quiz .quiz-stage h1 { font-size: 26px; }
+}

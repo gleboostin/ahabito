@@ -1,0 +1,71 @@
+/* Home catalogue of exam directions and the stub page of an announced exam.
+   Studio tokens only: flat surfaces, one accent per direction, both themes. */
+
+body .ah-section-lead { margin: 2px 0 0; color: var(--c-muted); font-size: var(--t-sm); }
+
+/* ---------- Exam cards on the home page ---------- */
+body .ah-exams { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
+body .ah-exam {
+  --tone: var(--c-primary); --tone-soft: var(--c-primary-soft); --tone-ink: var(--c-primary-press);
+  position: relative; display: flex; flex-direction: column; gap: 6px; min-height: 168px; padding: var(--s-5);
+  border: 1px solid var(--c-line); border-radius: var(--r-lg); color: var(--c-ink); background: var(--c-surface);
+  text-decoration: none; transition: border-color var(--d-fast, .15s) var(--ease-out), transform var(--d-fast, .15s) var(--ease-out);
+}
+body .ah-exam::before { content: ""; width: 28px; height: 4px; margin-bottom: var(--s-2); border-radius: var(--r-pill); background: var(--tone); }
+body .ah-exam--amber { --tone: var(--c-amber); --tone-soft: var(--c-amber-soft); --tone-ink: var(--c-amber-ink); }
+body .ah-exam--violet { --tone: var(--c-violet); --tone-soft: var(--c-violet-soft); --tone-ink: var(--c-violet-ink); }
+body .ah-exam--teal { --tone: var(--c-teal); --tone-soft: var(--c-teal-soft); --tone-ink: var(--c-teal-ink); }
+body .ah-exam--geometry { --tone: var(--c-geometry); --tone-soft: var(--c-geometry-soft); --tone-ink: var(--c-geometry-ink); }
+@media (hover: hover) { body .ah-exam:hover { border-color: var(--c-line-strong); transform: translateY(-2px); } }
+body .ah-exam:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
+body .ah-exam__top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+body .ah-exam__title { font: 800 var(--t-lg)/1.2 var(--f-ui); letter-spacing: -.02em; }
+body .ah-exam__badge { flex: none; padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--t-xs); font-weight: 700; }
+body .ah-exam__badge--active { color: var(--c-success); background: var(--c-success-soft); }
+body .ah-exam__badge--soon { color: var(--c-ink-2); background: var(--c-surface-3); }
+body .ah-exam__text { color: var(--c-ink-2); font-size: var(--t-sm); line-height: 1.45; }
+body .ah-exam__full { color: var(--c-muted); font-size: var(--t-xs); line-height: 1.4; }
+body .ah-exam__go { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: var(--s-2); color: var(--tone-ink); font-size: var(--t-sm); font-weight: 700; }
+body .ah-exam__go .ah-icon { width: 16px; height: 16px; transition: transform var(--d-fast, .15s) var(--ease-out); }
+@media (hover: hover) { body .ah-exam:hover .ah-exam__go .ah-icon { transform: translateX(2px); } }
+body .ah-exam.is-soon .ah-exam__go { color: var(--c-ink-2); }
+
+@media (max-width: 1100px) { body .ah-exams { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  body .ah-exams { grid-template-columns: minmax(0, 1fr); }
+  body .ah-exam { min-height: 0; padding: var(--s-4); }
+}
+
+/* ---------- Stub page of an announced exam ---------- */
+body .exam-space {
+  --tone: var(--c-primary); --tone-soft: var(--c-primary-soft); --tone-ink: var(--c-primary-press);
+  display: grid; gap: var(--s-4); max-width: 760px;
+}
+body .exam-space--amber { --tone: var(--c-amber); --tone-soft: var(--c-amber-soft); --tone-ink: var(--c-amber-ink); }
+body .exam-space--violet { --tone: var(--c-violet); --tone-soft: var(--c-violet-soft); --tone-ink: var(--c-violet-ink); }
+body .exam-space--teal { --tone: var(--c-teal); --tone-soft: var(--c-teal-soft); --tone-ink: var(--c-teal-ink); }
+body .exam-space--geometry { --tone: var(--c-geometry); --tone-soft: var(--c-geometry-soft); --tone-ink: var(--c-geometry-ink); }
+body .exam-space__head { display: grid; justify-items: start; gap: var(--s-2); padding: var(--s-6); border: 1px solid var(--c-line); border-top: 4px solid var(--tone); border-radius: var(--r-xl); background: var(--c-surface); }
+body .exam-space__head h1 { margin: 0; color: var(--c-ink); font: 800 var(--t-3xl)/1.05 var(--f-ui); letter-spacing: -.035em; }
+body .exam-space__full { margin: 0; color: var(--c-muted); font-size: var(--t-base); }
+body .exam-badge { padding: 4px 12px; border-radius: var(--r-pill); font-size: var(--t-xs); font-weight: 700; }
+body .exam-badge--soon { color: var(--c-ink-2); background: var(--c-surface-3); }
+body .exam-badge--active { color: var(--c-success); background: var(--c-success-soft); }
+body .exam-space__note { padding: var(--s-5) var(--s-6); border-radius: var(--r-lg); background: var(--tone-soft); }
+body .exam-space__note h2, body .exam-space__available h2 { margin: 0; color: var(--c-ink); font: 800 var(--t-lg)/1.25 var(--f-ui); }
+body .exam-space__note p { margin: var(--s-2) 0 0; color: var(--c-ink-2); font-size: var(--t-base); line-height: 1.55; }
+body .exam-space__available { display: grid; gap: var(--s-3); }
+body .exam-space__available ul { display: grid; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--c-line); border-radius: var(--r-lg); background: var(--c-surface); list-style: none; }
+body .exam-space__available li + li { border-top: 1px solid var(--c-line); }
+body .exam-space__available a { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 60px; padding: var(--s-3) var(--s-5); color: var(--c-ink); text-decoration: none; }
+body .exam-space__available a:hover { background: var(--c-surface-2); }
+body .exam-space__available a span { display: grid; }
+body .exam-space__available strong { font-size: var(--t-base); font-weight: 700; }
+body .exam-space__available small { color: var(--c-muted); font-size: var(--t-xs); }
+body .exam-space__available .icon { flex: none; width: 18px; height: 18px; color: var(--c-faint); }
+@media (max-width: 560px) {
+  body .exam-space__head { padding: var(--s-5); border-radius: var(--r-lg); }
+  body .exam-space__head h1 { font-size: var(--t-2xl); }
+  body .exam-space__note { padding: var(--s-4) var(--s-5); }
+}
+@media (prefers-reduced-motion: reduce) { body .ah-exam, body .ah-exam__go .ah-icon { transition: none; } body .ah-exam:hover { transform: none; } }

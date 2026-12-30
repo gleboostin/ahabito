@@ -1,0 +1,25 @@
+React Bits FlexCarousel — Ahabito adaptation
+
+Author: David Haz
+License: MIT + Commons Clause License Condition v1.0 (see LICENSE.md)
+Component: https://reactbits.dev/components/flex-carousel
+Official source registry: https://reactbits.dev/r/FlexCarousel-JS-CSS.json
+Repository: https://github.com/DavidHDev/react-bits
+License source: https://raw.githubusercontent.com/DavidHDev/react-bits/main/LICENSE.md
+Retrieved: 2026-10-30
+Registry JSON SHA-256:
+212d61eb955f2b6bc608403d5f06a202a01175384b4c7bd956043571772f7343
+
+Adapted files: ../../about-motion.js and ../../about-motion.css
+
+This is a DOM adaptation for Ahabito, not the original React/OGL component.
+The original component renders an infinite image carousel and refracts its
+edges through a WebGL liquid-lens shader. This adaptation uses the shader's
+quintic edge ramp for gentle whole-card lift/rotation, and adapts the original
+rolling digit counter and easing. Native scroll snap retains selectable text,
+keyboard navigation and browser touch scrolling. Finite educational cards use
+previous/next controls instead of infinite looping. It has no autoplay, image
+downloads, wheel capture or WebGL runtime. Scroll entrance animations are
+Ahabito-specific. Reduced-motion preferences and route cleanup are supported.
+
+This adapted code is included as part of the Ahabito application only.

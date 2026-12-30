@@ -1,0 +1,40 @@
+/* Quiet paper, clear ink. Shared surfaces use the same material as the lessons. */
+:root, body.is-today {
+  --paper: var(--c-surface);
+  --white: var(--c-surface);
+  --cream: var(--c-surface-3);
+  --ink: var(--c-ink);
+  --ink-rgb: 23 25 29;
+  --ink-soft: var(--c-ink-2);
+  --muted: var(--c-muted);
+  --line: var(--c-surface-3);
+  --mentor-border: var(--c-surface-3);
+  --mentor-glass: var(--c-surface);
+  --mentor-shadow: none;
+}
+body { background: var(--paper); }
+body::before { display: none; }
+.workspace.editorial-workspace { background: transparent; }
+.card-nav__panel, .site-header { background: var(--c-surface-3); border-bottom: 1px solid var(--c-surface-3); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.card-nav__bar { min-height: 84px; }
+.button, .button.button-primary, .button.button-cream, .button.button-ghost { border-radius: 10px; box-shadow: none; }
+.button.button-primary { background: var(--ink); border: 1px solid var(--ink); }
+.button.button-primary:hover:not(:disabled) { background: var(--c-primary-hover); box-shadow: none; transform: translateY(-1px); }
+.button.button-ghost, .button.button-cream { background: var(--c-surface); border: 1px solid var(--line); }
+.button.button-ghost:hover:not(:disabled), .button.button-cream:hover:not(:disabled) { background: var(--c-surface-3); box-shadow: none; transform: translateY(-1px); }
+.gooey-nav__stage { border: 1px solid var(--c-surface-3); border-radius: 17px; background: var(--c-surface); box-shadow: 0 4px 20px rgb(23 25 29 / .05); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.gooey-nav__fallback, .gooey-nav .nav-item { border-radius: 11px; }
+.gooey-nav__fallback { background: var(--ink); }
+.gooey-nav .nav-item.active, .gooey-nav .nav-item[aria-current="page"] { color: var(--c-surface); background: var(--ink); }
+.gooey-nav.has-gooey-fallback .nav-item.active, .gooey-nav.has-gooey-fallback .nav-item[aria-current="page"] { background: transparent; }
+.mentor-home.editorial-home .home-search.study-search { border: 1px solid var(--c-line); background: var(--c-surface); border-radius: 999px; box-shadow: 0 8px 24px rgb(23 25 29 / 6%); }
+.mentor-home.editorial-home .home-search.study-search:focus-within { border-color: var(--c-line-strong); box-shadow: 0 0 0 3px rgb(23 25 29 / 7%); }
+.mentor-home .home-search-submit { border-radius: 50%; background: var(--ink); color: var(--c-surface); }
+.mentor-home .home-search-submit:hover { background: var(--c-ink-2); }
+.mentor-halo { display: none; }
+.mentor-home .mentor-hero-art img { animation: none; }
+.home-search-prompt { color: var(--muted); }
+.site-policy-footer { border-top-color: var(--line); }
+body.is-assistant { background: #fff; }
+@media (max-width: 767px) { .card-nav__bar { min-height: 72px; } }
+@media (prefers-reduced-motion: reduce) { .button, .button.button-primary, .button.button-cream, .button.button-ghost { transition: none; } }

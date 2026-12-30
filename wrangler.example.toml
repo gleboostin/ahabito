@@ -1,0 +1,66 @@
+# Template for Cloudflare Pages + D1 + R2. Copy it before using Wrangler:
+#   cp wrangler.example.toml wrangler.toml
+# wrangler.toml is ignored by Git. For local development (`npm run dev:pages`,
+# `npm run db:migrate:local`) the placeholder IDs below are enough; for remote
+# environments put your own D1 database IDs, bucket names and Supabase KDF URLs.
+name = "ahabito-math"
+pages_build_output_dir = "build"
+compatibility_date = "2026-10-30"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+APP_ORIGIN = "http://localhost:4180"
+TELEGRAM_BOT_USERNAME = "your_bot"
+PASSWORD_AUTH_ENABLED = "false"
+TUTOR_ENABLED = "false"
+
+[[d1_databases]]
+binding = "ACCOUNTS_DB"
+database_name = "ahabito-accounts-preview"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "CHAT_FILES"
+bucket_name = "ahabito-chat-files"
+
+[env.production]
+compatibility_date = "2026-10-30"
+compatibility_flags = ["nodejs_compat"]
+[env.production.placement]
+mode = "off"
+[env.production.vars]
+APP_ORIGIN = "https://your-project.pages.dev"
+TELEGRAM_BOT_USERNAME = "your_bot"
+PASSWORD_AUTH_ENABLED = "true"
+TUTOR_ENABLED = "true"
+PASSWORD_KDF_URL = "https://YOUR-PRODUCTION-PROJECT-REF.supabase.co/functions/v1/ahabito-kdf"
+[[env.production.d1_databases]]
+binding = "ACCOUNTS_DB"
+database_name = "ahabito-accounts"
+database_id = "00000000-0000-0000-0000-000000000001"
+migrations_dir = "migrations"
+[[env.production.r2_buckets]]
+binding = "CHAT_FILES"
+bucket_name = "ahabito-chat-files"
+
+[env.preview.vars]
+APP_ORIGIN = "https://preview.your-project.pages.dev"
+TELEGRAM_BOT_USERNAME = "your_bot"
+PASSWORD_AUTH_ENABLED = "true"
+TUTOR_ENABLED = "true"
+PASSWORD_KDF_URL = "https://YOUR-PREVIEW-PROJECT-REF.supabase.co/functions/v1/ahabito-kdf"
+[[env.preview.d1_databases]]
+binding = "ACCOUNTS_DB"
+database_name = "ahabito-accounts-preview"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+[[env.preview.r2_buckets]]
+binding = "CHAT_FILES"
+bucket_name = "ahabito-chat-files"
+
+[env.preview.ai]
+binding = "AI"
+
+[env.production.ai]
+binding = "AI"
