@@ -1,0 +1,4 @@
+/* The actual values exist before JavaScript runs and after animation cleanup. */
+[data-count-up] { font-variant-numeric: tabular-nums; }
+/* AnimatedContent is implemented with short native opacity/transform animations.
+   No element is hidden by default and no extra motion layer captures input. */

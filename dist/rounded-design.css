@@ -1,0 +1,78 @@
+/* Ahabito's rounded shape language, applied after component styles. */
+:root {
+  --radius-control: 16px;
+  --radius-card: 24px;
+  --radius-panel: 30px;
+  --radius-pill: 999px;
+}
+
+body :is(button, .button, [role="button"]):not(.icon-button):not(.home-search-submit) {
+  border-radius: var(--radius-control) !important;
+}
+body :is(.nav-item, .card-nav__link, .grade-tab) {
+  border-radius: var(--radius-control) !important;
+}
+
+body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  border-radius: 16px !important;
+}
+
+body :is(
+  .home-lesson, .home-route-step, .home-review, .home-plan-details .personal-plan,
+  .about-tool, .about-tool-example, .study-dashboard, .study-session, .study-empty,
+  .section-intro, .lesson-hero, .rhythm-card, .discovery-card,
+  .curriculum-banner, .curriculum-chapter, .curriculum-chapter > summary,
+  .topic-card-shell, .topic-card, .course-outline, .course-theory-sections,
+  .course-example, .course-notes, .course-notebook, .course-repair-question,
+  .course-feedback, .answer-feedback, .theory-card, .example-card,
+  .inline-theory, .hint-text, .question-diagram, .geometry-diagram,
+  .onboarding-card, .adaptive-start-points > div, .adaptive-result-metrics > div,
+  .personal-plan, .account-auth-card, .account-profile__current,
+  .profile-stats > div, .achievement, .review-banner, .review-item,
+  .admin-panel, .admin-metric, .admin-confirm, .admin-message,
+  .subject-section-block, .subject-catalog, .subject-material,
+  .tutor-composer, .tutor-prompt-menu, .tutor-message--user, .tutor-lesson,
+  .gooey-nav__stage, .card-nav__panel, dialog
+) {
+  border-radius: var(--radius-card) !important;
+}
+
+body :is(.home-search, .mentor-home.editorial-home .home-search.study-search) {
+  border-radius: var(--radius-pill) !important;
+}
+
+body.is-today .home-search-submit {
+  border-radius: 50% !important;
+}
+
+body :is(.tutor-prompt-option, .tutor-lesson button, .home-lesson-continue,
+  .grade-tabs, .grade-tab, .curriculum-chapter > summary, .topic-card-shell,
+  .course-outline, .account-auth-card, .onboarding-card, .admin-panel,
+  .subject-material, .subject-catalog, .card-nav__panel, .gooey-nav__stage) {
+  border-radius: var(--radius-card) !important;
+}
+body .tutor-prompt-menu { border-radius: 18px !important; }
+
+body :is(.button, .admin-button, .home-search-submit, .tutor-composer__send,
+  .tutor-composer__topic, .tutor-prompt-option, .course-math-keys button,
+  .answer-option, .quiz-answer, .grade-tab, .curriculum-chapter > summary) {
+  border-radius: var(--radius-control) !important;
+}
+
+body.is-today .home-search-submit,
+body .icon-button,
+body .avatar,
+body .top-avatar,
+body .home-step-dot,
+body .achievement-icon,
+body .circle-arrow {
+  border-radius: 50% !important;
+}
+
+body .card-nav__bar { border-radius: 24px; }
+
+@media (prefers-reduced-motion: reduce) {
+  body :is(button, .button, [role="button"], input, select, textarea) {
+    transition-duration: 0s !important;
+  }
+}

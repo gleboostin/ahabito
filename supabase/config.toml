@@ -1,0 +1,4 @@
+# This endpoint uses the dedicated encrypted protocol, not Supabase Auth JWTs.
+# The handler authenticates every request before running scrypt.
+[functions.ahabito-kdf]
+verify_jwt = false
