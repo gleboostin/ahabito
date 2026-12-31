@@ -346,6 +346,8 @@ body.is-chat .student-chat__composer {
 body.is-chat .student-chat__composer:focus-within { border-color: var(--c-primary); box-shadow: 0 0 0 3px var(--c-primary-soft); }
 body.is-chat .student-chat__composer textarea { flex: 1 1 60%; min-height: 36px; max-height: 140px; padding: 5px 2px; color: var(--c-ink); font: inherit; font-size: var(--t-base); }
 body.is-chat .student-chat__composer textarea::placeholder { color: var(--c-muted); }
+/* The composer frame already shows focus; no second ring around the field. */
+body.is-chat .student-chat__composer textarea:is(:focus, :focus-visible) { border: 0; outline: none; box-shadow: none; }
 body.is-chat .student-chat__composer button[type="submit"] { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; min-height: 42px; padding: 0; border: 0; border-radius: var(--r-md); color: var(--c-on-primary); background: var(--c-primary); font-size: 0; }
 body.is-chat .student-chat__composer button[type="submit"] span { font-size: 22px; line-height: 1; }
 body.is-chat .student-chat__composer button[type="submit"]:disabled { color: var(--c-muted); background: var(--c-surface-3); }

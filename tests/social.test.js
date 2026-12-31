@@ -194,3 +194,34 @@ test('the real API protects student chat with login, origin and CSRF and persist
   assert.equal(received.response.status,200);
   assert.deepEqual(received.data.messages.map(item=>[item.text,item.mine]),[['Сообщение хранится в аккаунте.',false]]);
 });
+
+test('a repeated send with the same client id stores one message and the counter follows reading',async()=>{
+  const db=createD1();
+  try{
+    const sender=addUser(db,{id:'student_00000091',username:'quick_sender'});
+    const recipient=addUser(db,{id:'student_00000092',username:'quick_reader',discoverable:true});
+    const body={recipientId:recipient.id,text:'Ответ: 12',clientId:'c1a2b3c4d5e6f7a8'};
+    const first=await call(db,'/api/chat/messages',{method:'POST',user:sender,body});
+    assert.equal(first.response.status,201);
+    // A double tap, a retried request or a second tab with the same id.
+    const [again,parallel]=await Promise.all([1,2].map(()=>call(db,'/api/chat/messages',{method:'POST',user:sender,body})));
+    for(const repeat of [again,parallel]){assert.equal(repeat.response.status,200);assert.equal(repeat.data.message.id,first.data.message.id);}
+    assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM chat_messages').get().n,1);
+    // A different id is a new message, even with the same text.
+    const second=await call(db,'/api/chat/messages',{method:'POST',user:sender,body:{...body,clientId:'other-id-0001'}});
+    assert.equal(second.response.status,201);
+    // The id belongs to its own thread: reusing it for someone else is refused.
+    const elsewhere=addUser(db,{id:'student_00000093',username:'someone_else',discoverable:true});
+    const conflict=await call(db,'/api/chat/messages',{method:'POST',user:sender,body:{...body,recipientId:elsewhere.id}});
+    assert.equal(conflict.response.status,409);
+    for(const clientId of ['short','with space ok?','x'.repeat(65),42]){
+      const invalid=await call(db,'/api/chat/messages',{method:'POST',user:sender,body:{...body,clientId}});
+      assert.equal(invalid.response.status,400,String(clientId));
+    }
+    const unread=await call(db,'/api/chat/contacts',{user:recipient});
+    assert.equal(unread.data.contacts.find(item=>item.id===sender.id).unread,2);
+    await call(db,'/api/chat/messages',{user:recipient,search:`?with=${sender.id}`});
+    const read=await call(db,'/api/chat/contacts',{user:recipient});
+    assert.equal(read.data.contacts.find(item=>item.id===sender.id).unread,0);
+  }finally{db.close();}
+});

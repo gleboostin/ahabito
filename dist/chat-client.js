@@ -57,7 +57,7 @@ function settingsMenu(state,selectedId){
 
 function view(state,user,selectedId,listOpen){
   const peer=state.peer||state.contacts?.find(item=>item.id===selectedId);
-  const identity=selectedId?`<span class="chat-avatar ${peer?.online?'is-online':''}" aria-hidden="true">${esc(initials(peer?.username||'…'))}</span><span class="student-chat__identity-copy"><strong>${esc(peer?.username||'Загружаем переписку…')}</strong><small>${peer?(peer.typing?'Печатает…':peer.online?'В сети':peer.canMessage?'Не в сети':'Сейчас не принимает сообщения'):'Личные сообщения'}</small></span>`:'<h1>Чат</h1>';
+  const identity=selectedId?`<span class="chat-avatar ${peer?.online?'is-online':''}" aria-hidden="true">${esc(initials(peer?.username||'…'))}</span><span class="student-chat__identity-copy"><strong>${esc(peer?.username||'Загружаем переписку…')}</strong><small class="chat-peer-presence">${peer?(peer.typing?'Печатает…':peer.online?'В сети':peer.canMessage?'Не в сети':'Сейчас не принимает сообщения'):'Личные сообщения'}</small></span>`:'<h1>Чат</h1>';
   const toolbar=`<header class="student-chat__topbar"><button type="button" class="student-chat__list-toggle" data-chat-action="toggle-list" aria-controls="chat-contact-list" aria-expanded="${listOpen}" aria-label="${listOpen?'Скрыть список диалогов':'Открыть список диалогов'}" title="${listOpen?'Скрыть диалоги':'Список диалогов'}">${menuIcon}</button><div class="student-chat__identity">${identity}</div><div class="student-chat__top-actions">${user?.id?`<button type="button" class="chat-notification-button ${state.notificationsEnabled?'is-enabled':''}" data-chat-action="notifications" aria-label="${state.notificationsEnabled?'Уведомления включены':'Включить уведомления'}" title="${state.notificationsEnabled?'Уведомления включены':'Включить уведомления'}">${bellIcon}<span>${state.notificationsEnabled?'Уведомления включены':'Уведомления'}</span></button>${settingsMenu(state,selectedId)}`:''}</div></header>`;
   if(!user?.id)return `<section class="student-chat">${toolbar}<div class="social-empty"><h2>Войди в аккаунт</h2><p>Переписки между учениками доступны только ученикам с аккаунтом Ahabito.</p><a class="button button-primary" href="#auth">Войти</a></div></section>`;
   return `<section class="student-chat" data-has-selection="${!!selectedId}" data-list-open="${listOpen}">${toolbar}${state.contactsError?`<p class="chat-top-notice" role="alert">${esc(state.contactsError)}</p>`:''}${listOpen?'<button type="button" class="student-chat__scrim" data-chat-action="toggle-list" aria-label="Закрыть список диалогов"></button>':''}<div class="student-chat__layout ${listOpen?'is-list-open':''}" data-has-selection="${!!selectedId}" data-list-open="${listOpen}">${contactList(state,selectedId,listOpen)}${threadView(state,selectedId)}</div></section>`;
@@ -66,14 +66,15 @@ function view(state,user,selectedId,listOpen){
 export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',onNavigate=()=>{}}={}){
   if(!root?.addEventListener||typeof api!=='function')throw new TypeError('mountStudentChat requires a root and API function.');
   let disposed=false,contacts=[],blocked=[],discoverable=false,peer=null,messages=[],hasMore=false,loadingMore=false,sending=false,draft='',selectedFile=null,contactsError='',threadError='',blockedByPeer=false;
-  let selectedId=route.startsWith('chat/')?route.slice(5):'',listOpen=false,requestVersion=0,timer=0,contactsTimer=0,searchTimer=0,typingStopTimer=0,controller=null,logPosition=0,followLog=true,pollDelay=5000,polling=false,contactSearch='',archivedView=false,contactVersion=0,preferences={pinned:false,archived:false,muted:false},replyingTo=null,editingId=null,searchOpen=false,searchQuery='',searchResults=null,searchError='',lastTypingSent=0,contactsLoaded=false,notificationsEnabled=false;
+  let selectedId=route.startsWith('chat/')?route.slice(5):'',listOpen=false,requestVersion=0,timer=0,contactsTimer=0,searchTimer=0,typingStopTimer=0,controller=null,logPosition=0,followLog=true,pollDelay=5000,polling=false,contactSearch='',archivedView=false,contactVersion=0,preferences={pinned:false,archived:false,muted:false},replyingTo=null,editingId=null,searchOpen=false,searchQuery='',searchResults=null,searchError='',lastTypingSent=0,contactsLoaded=false,notificationsEnabled=false,loadingThread=false,atBottom=true,queued=false;
+  const newClientId=()=>{const bytes=new Uint8Array(12);globalThis.crypto?.getRandomValues?.(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')||`${Date.now().toString(36)}${Math.random().toString(36).slice(2,10)}`;};
   const render=({keepScroll=false}={})=>{
     if(disposed)return;
     const log=root.querySelector?.('.student-chat__log');
     if(log){logPosition=log.scrollTop;followLog=log.scrollHeight-log.clientHeight-logPosition<64;}
     root.innerHTML=view({contacts,blocked,discoverable,peer,messages,hasMore,loadingMore,sending,draft,selectedFile,contactsError,threadError,blockedByPeer,contactSearch,archivedView,preferences,replyingTo,editingId,searchOpen,searchQuery,searchResults,searchError,notificationsEnabled},user,selectedId,listOpen);
     const nextLog=root.querySelector?.('.student-chat__log');
-    if(nextLog){if(keepScroll&&!followLog)nextLog.scrollTop=logPosition;else nextLog.scrollTop=nextLog.scrollHeight;}
+    if(nextLog){if(keepScroll&&!followLog)nextLog.scrollTop=logPosition;else nextLog.scrollTop=nextLog.scrollHeight;atBottom=nextLog.scrollHeight-nextLog.clientHeight-nextLog.scrollTop<64;}
     const field=root.querySelector?.('#student-chat-message');
     if(field){field.value=draft;if(field.style){field.style.height='auto';field.style.height=`${Math.min(120,Math.max(40,field.scrollHeight||40))}px`;}}
   };
@@ -102,11 +103,11 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
   }
   function scheduleContactRefresh(){
     clearTimeout(contactsTimer);if(disposed||!user?.id)return;
-    contactsTimer=setTimeout(async()=>{if(!root.ownerDocument?.hidden)await loadContacts({sidebarOnly:true});scheduleContactRefresh();},20000);
+    contactsTimer=setTimeout(async()=>{if(!root.ownerDocument?.hidden)await loadContacts({sidebarOnly:true});scheduleContactRefresh();},8000);
   }
   async function loadThread({append=false,after=null,before=null}={}){
-    if(!selectedId||!user?.id||append&&polling)return false;
-    if(append)polling=true;
+    if(!selectedId||!user?.id||append&&(polling||loadingThread))return false;
+    if(append)polling=true;else loadingThread=true;
     const version=++requestVersion;controller?.abort();controller=new AbortController();
     threadError='';if(before!==null){loadingMore=true;render({keepScroll:true});}
     const params=new URLSearchParams({with:selectedId});if(after!==null)params.set('after',String(after));if(before!==null)params.set('before',String(before));
@@ -118,7 +119,7 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
       const peerAvailabilityChanged=peer?.canMessage!==undefined&&peer.canMessage!==!!result.peer?.canMessage;
       peer=result.peer;blockedByPeer=false;
       preferences={pinned:!!peer.pinned,archived:!!peer.archived,muted:!!peer.muted};
-      if(peerPresenceChanged){const status=root.querySelector?.('.chat-peer-presence');if(status)status.textContent=peer.typing?'Печатает…':peer.online?'В сети':peer.canMessage?'Не в сети':'Сейчас не принимает сообщения';const avatar=root.querySelector?.('.student-chat__thread-head .chat-avatar');avatar?.classList?.toggle('is-online',!!peer.online);}
+      if(peerPresenceChanged){const status=root.querySelector?.('.chat-peer-presence');if(status)status.textContent=peer.typing?'Печатает…':peer.online?'В сети':peer.canMessage?'Не в сети':'Сейчас не принимает сообщения';const avatar=root.querySelector?.('.student-chat__identity .chat-avatar');avatar?.classList?.toggle('is-online',!!peer.online);}
       for(const item of result.messageStatuses||[]){
         const existing=messages.find(message=>message.id===item.id);if(existing&&existing.status!==item.status){existing.status=item.status;const mark=root.querySelector?.(`[data-chat-status="${Number(item.id)}"]`);if(mark){mark.textContent=item.status==='read'||item.status==='delivered'?'✓✓':'✓';mark.setAttribute('aria-label',item.status==='read'?'Прочитано':item.status==='delivered'?'Доставлено':'Отправлено');}}
       }
@@ -141,17 +142,18 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
       if(error?.status===404){peer=null;messages=[];threadError='Ученик не найден или переписка больше недоступна.';selectedId='';onNavigate('chat');}
       else if(error?.status===401)threadError='Войди в аккаунт, чтобы продолжить переписку.';
       else threadError='Не удалось загрузить сообщения. Проверь соединение и попробуй снова.';
-    }finally{loadingMore=false;if(!incremental)render({keepScroll:append||before!==null});if(append)polling=false;}
+    }finally{loadingMore=false;if(!incremental)render({keepScroll:append||before!==null});if(append)polling=false;else if(version===requestVersion)loadingThread=false;}
+    if(ok)clearUnread(selectedId);
     return ok;
   }
-  function appendMessageNodes(items){
+  function appendMessageNodes(items,{follow=false}={}){
     const log=root.querySelector?.('.student-chat__log');if(!log||!items.length)return false;
-    const shouldFollow=log.scrollHeight-log.clientHeight-log.scrollTop<64;
+    const shouldFollow=follow||log.scrollHeight-log.clientHeight-log.scrollTop<64;
     log.querySelector('.chat-thread-empty')?.remove();
     const template=root.ownerDocument.createElement('template');
     template.innerHTML=items.map(messageBubble).join('');
     log.append(template.content);
-    if(shouldFollow)log.scrollTop=log.scrollHeight;
+    if(shouldFollow){log.scrollTop=log.scrollHeight;atBottom=true;}
     return true;
   }
   function schedulePolling(delay=pollDelay){
@@ -168,7 +170,13 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
     },Math.max(0,delay));
   }
   function onVisibility(){if(root.ownerDocument?.hidden){clearTimeout(timer);return;}pollDelay=5000;schedulePolling(0);}
-  function open(id){if(typeof id!=='string'||!id)return;draft='';selectedFile=null;selectedId=id;listOpen=false;peer=null;messages=[];hasMore=false;preferences={pinned:false,archived:false,muted:false,...(contacts.find(item=>item.id===id)||{})};replyingTo=null;editingId=null;searchOpen=false;searchResults=null;pollDelay=5000;onNavigate(`chat/${id}`);void loadThread();schedulePolling();}
+  // Opening a thread is the read receipt, so its counter goes at once rather
+  // than on the next contact refresh.
+  function clearUnread(id){
+    const contact=contacts.find(item=>item.id===id);if(!contact?.unread)return;
+    contacts=contacts.map(item=>item.id===id?{...item,unread:0}:item);renderSidebar();
+  }
+  function open(id){if(typeof id!=='string'||!id)return;loadingThread=false;draft='';selectedFile=null;selectedId=id;listOpen=false;peer=null;messages=[];hasMore=false;preferences={pinned:false,archived:false,muted:false,...(contacts.find(item=>item.id===id)||{})};replyingTo=null;editingId=null;searchOpen=false;searchResults=null;pollDelay=5000;onNavigate(`chat/${id}`);void loadThread().then(ok=>{if(ok&&!disposed&&selectedId===id&&!coarsePointer())root.querySelector('#student-chat-message')?.focus?.({preventScroll:true});});schedulePolling();}
   function selectedMessage(id){return messages.find(item=>item.id===Number(id));}
   async function changePreference(key){
     if(!peer)return;
@@ -188,6 +196,9 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
     void request('/api/chat/typing',{method:'POST',body:{recipientId:peer.id,isTyping:value}}).catch(()=>{});
   }
   function keydown(event){
+    if(event.key==='Enter'&&event.target?.id==='student-chat-message'&&!event.shiftKey&&!event.isComposing&&!coarsePointer()){
+      event.preventDefault();event.target.form?.requestSubmit?.();return;
+    }
     if(event.key!=='Escape'||!listOpen)return;
     listOpen=false;render();root.querySelector('.student-chat__list-toggle')?.focus?.({preventScroll:true});
   }
@@ -251,36 +262,48 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
   async function submit(event){
     if(event.target?.matches?.('[data-chat-search]')){event.preventDefault();await searchMessages(event.target);return;}
     if(!event.target?.matches?.('[data-chat-form]'))return;event.preventDefault();
-    const text=String(new FormData(event.target).get('text')||'').trim();if((!text&&!selectedFile)||!peer?.canMessage||sending)return;
+    // A message sent while the previous one is still on its way goes right after it.
+    if(sending){queued=true;return;}
+    const text=String(new FormData(event.target).get('text')||'').trim();if((!text&&!selectedFile)||!peer?.canMessage)return;
     if(editingId&&!text)return;
     if(text.length>2000){threadError='Сократи сообщение до 2000 символов.';render();return;}
-    sending=true;draft=text;threadError='';
-    const submitButton=root.querySelector('.student-chat__composer button[type="submit"]');if(submitButton)submitButton.disabled=true;
+    // The composer empties at once, so the learner can type the next message
+    // while this one is on its way; a failure puts the text back.
+    sending=true;threadError='';
+    const editing=editingId,reply=replyingTo,file=selectedFile,clientId=newClientId();
+    const field=root.querySelector('#student-chat-message'),submitButton=root.querySelector('.student-chat__composer button[type="submit"]');
+    if(!editing){draft='';if(field){field.value='';if(field.style)field.style.height='auto';}}
+    if(submitButton)submitButton.disabled=true;
     let sent=false;
     try{
-      const replyText=replyingTo?.text||'';
-      const result=editingId
-        ?await request(`/api/chat/messages/${editingId}`,{method:'PATCH',body:{text}})
-        :selectedFile
-          ?await (async()=>{if(typeof uploadAttachment!=='function')throw new Error('Отправка файлов пока недоступна.');const form=new FormData();form.set('recipientId',peer.id);form.set('text',text);form.set('replyToId',replyingTo?.id?String(replyingTo.id):'');form.set('file',selectedFile,selectedFile.name);return uploadAttachment('/api/chat/attachments',form);})()
-          :await request('/api/chat/messages',{method:'POST',body:{recipientId:peer.id,text,replyToId:replyingTo?.id||null}});
-      if(!editingId&&replyingTo)result.message.replyToText=replyText;
-      if(editingId){messages=messages.map(item=>item.id===editingId?{...item,...result.message,replyToId:item.replyToId,replyToText:item.replyToText,reactions:item.reactions}:item);}
-      else{messages=[...messages,result.message];if(messages.length>200)messages=messages.slice(-200);appendMessageNodes([result.message]);}
-      draft='';selectedFile=null;threadError='';sent=true;replyingTo=null;editingId=null;setTyping(false);
-      if(result.message.mine&&result.message.editedAt)render({keepScroll:true});
-      const field=root.querySelector('#student-chat-message');if(field){field.value='';field.style.height='auto';}
+      const result=editing
+        ?await request(`/api/chat/messages/${editing}`,{method:'PATCH',body:{text}})
+        :file
+          ?await (async()=>{if(typeof uploadAttachment!=='function')throw new Error('Отправка файлов пока недоступна.');const form=new FormData();form.set('recipientId',peer.id);form.set('text',text);form.set('replyToId',reply?.id?String(reply.id):'');form.set('file',file,file.name);return uploadAttachment('/api/chat/attachments',form);})()
+          :await request('/api/chat/messages',{method:'POST',body:{recipientId:peer.id,text,replyToId:reply?.id||null,clientId}});
+      if(disposed)return;
+      if(!editing&&reply)result.message.replyToText=reply.text||'';
+      if(editing){messages=messages.map(item=>item.id===editing?{...item,...result.message,replyToId:item.replyToId,replyToText:item.replyToText,reactions:item.reactions}:item);draft='';editingId=null;}
+      // A poll may already have brought this message in: never show it twice.
+      else if(!messages.some(item=>item.id===result.message.id)){messages=[...messages,result.message];if(messages.length>200)messages=messages.slice(-200);appendMessageNodes([result.message],{follow:true});}
+      if(selectedFile===file)selectedFile=null;
+      if(replyingTo===reply)replyingTo=null;
+      threadError='';sent=true;setTyping(false);
+      if(editing||reply)render({keepScroll:true});
       // The thread is appended in place, so the sent file's chip has to go by hand.
-      root.querySelector('.chat-selected-file')?.remove();root.querySelector('.student-chat__composer')?.classList.remove('has-attachment');
-      const picker=root.querySelector('.student-chat__composer input[type="file"]');if(picker)picker.value='';
-      if(submitButton)submitButton.disabled=true;
-      await loadContacts({sidebarOnly:true});
+      if(!selectedFile){root.querySelector('.chat-selected-file')?.remove();root.querySelector('.student-chat__composer')?.classList.remove('has-attachment');const picker=root.querySelector('.student-chat__composer input[type="file"]');if(picker)picker.value='';}
+      void loadContacts({sidebarOnly:true});
     }catch(error){
+      if(disposed)return;queued=false;
+      if(!editing&&!draft.trim())draft=text;
       threadError=error?.status===429?'Слишком много сообщений подряд. Попробуй позже.':error?.status===409?'Ученик больше не принимает сообщения.':error?.status===401?'Войди в аккаунт, чтобы продолжить.':error?.status===413||error?.status===415||error?.code==='chat_files_unavailable'?error.message:'Сообщение не отправлено. Проверь соединение и попробуй ещё раз.';
     }finally{
       sending=false;
-      if(sent){const button=root.querySelector('.student-chat__composer button[type="submit"]');if(button)button.disabled=!draft.trim();}
-      else{render({keepScroll:true});root.querySelector('#student-chat-message')?.focus?.({preventScroll:true});}
+      if(!disposed){
+        if(sent){const button=root.querySelector('.student-chat__composer button[type="submit"]');if(button)button.disabled=!draft.trim()&&!selectedFile;
+          if(queued){queued=false;if(draft.trim())root.querySelector('[data-chat-form]')?.requestSubmit?.();}}
+        else{render({keepScroll:true});root.querySelector('#student-chat-message')?.focus?.({preventScroll:true});}
+      }
     }
   }
   function input(event){
@@ -289,7 +312,7 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
     draft=event.target.value.slice(0,2000);
     if(event.target.style){event.target.style.height='auto';event.target.style.height=`${Math.min(120,Math.max(40,event.target.scrollHeight||40))}px`;}
     const button=root.querySelector('.student-chat__composer button[type="submit"]');if(button)button.disabled=sending||(!draft.trim()&&!selectedFile);
-    clearTimeout(typingStopTimer);if(draft.trim()){setTyping(true);typingStopTimer=setTimeout(()=>setTyping(false),2500);}else setTyping(false);
+    clearTimeout(typingStopTimer);if(draft.trim()){setTyping(true);typingStopTimer=setTimeout(()=>setTyping(false),6000);}else setTyping(false);
   }
   function change(event){
     if(event.target?.id!=='student-chat-file')return;
@@ -298,12 +321,16 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
     if(!['image/jpeg','image/png','image/gif','image/webp','application/pdf'].includes(file.type)){threadError='Прикрепи изображение PNG, JPG, GIF, WebP или PDF.';selectedFile=null;render({keepScroll:true});return;}
     selectedFile=file;threadError='';render({keepScroll:true});
   }
+  const coarsePointer=()=>!!chatDocument?.defaultView?.matchMedia?.('(pointer: coarse)')?.matches;
+  function scroll(event){if(event.target?.classList?.contains?.('student-chat__log')){const log=event.target;atBottom=log.scrollHeight-log.clientHeight-log.scrollTop<64;}}
+  // Pictures load after the thread is placed: keep the newest message in view.
+  function load(event){if(event.target?.tagName!=='IMG'||!atBottom)return;const log=event.target.closest?.('.student-chat__log');if(log)log.scrollTop=log.scrollHeight;}
   const chatDocument=root.ownerDocument;
   const NotificationApi=chatDocument?.defaultView?.Notification;
   notificationsEnabled=typeof NotificationApi==='function'&&NotificationApi.permission==='granted';
-  root.addEventListener('click',click);root.addEventListener('keydown',keydown);root.addEventListener('submit',submit);root.addEventListener('input',input);root.addEventListener('change',change);
+  root.addEventListener('click',click);root.addEventListener('keydown',keydown);root.addEventListener('submit',submit);root.addEventListener('input',input);root.addEventListener('change',change);root.addEventListener('scroll',scroll,true);root.addEventListener('load',load,true);
   if(typeof chatDocument?.addEventListener==='function')chatDocument.addEventListener('visibilitychange',onVisibility);
   render();
   if(user?.id){void loadContacts();scheduleContactRefresh();if(selectedId){void loadThread();schedulePolling();}}
-  return {destroy(){if(disposed)return;disposed=true;clearTimeout(timer);clearTimeout(contactsTimer);clearTimeout(searchTimer);clearTimeout(typingStopTimer);if(peer?.id)setTyping(false);controller?.abort();root.removeEventListener('click',click);root.removeEventListener('keydown',keydown);root.removeEventListener('submit',submit);root.removeEventListener('input',input);root.removeEventListener('change',change);if(typeof chatDocument?.removeEventListener==='function')chatDocument.removeEventListener('visibilitychange',onVisibility);}};
+  return {destroy(){if(disposed)return;disposed=true;clearTimeout(timer);clearTimeout(contactsTimer);clearTimeout(searchTimer);clearTimeout(typingStopTimer);if(peer?.id)setTyping(false);controller?.abort();root.removeEventListener('click',click);root.removeEventListener('keydown',keydown);root.removeEventListener('submit',submit);root.removeEventListener('input',input);root.removeEventListener('change',change);root.removeEventListener('scroll',scroll,true);root.removeEventListener('load',load,true);if(typeof chatDocument?.removeEventListener==='function')chatDocument.removeEventListener('visibilitychange',onVisibility);}};
 }

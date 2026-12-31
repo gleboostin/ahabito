@@ -54,3 +54,89 @@ test('a learner sends a picture and the classmate opens it', async ({ browser })
   await Promise.all(contexts.map(context => context.close()));
   expect(errors).toEqual([]);
 });
+
+async function api(page, method, path, data) {
+  const { csrfToken } = await (await page.request.get('/api/auth/session')).json();
+  const response = await page.request.fetch(path, { method, data, headers: { 'x-csrf-token': csrfToken, origin: new URL(page.url()).origin } });
+  expect(response.ok()).toBe(true);
+  return response.json();
+}
+const userId = async page => (await (await page.request.get('/api/auth/session')).json()).user.id;
+
+test('two learners talk live: search, no duplicates, incoming without reload, unread, phone screen', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const errors = [];
+  const contexts = [await browser.newContext(), await browser.newContext()];
+  const [ann, bob] = await Promise.all(contexts.map(context => context.newPage()));
+  for (const page of [ann, bob]) page.on('pageerror', error => errors.push(error.message));
+  const [annName, bobName] = [unique('ann'), unique('bob')];
+  await registerLearner(ann, annName);
+  await registerLearner(bob, bobName);
+  await discoverable(ann);
+  await discoverable(bob);
+  await bob.setViewportSize({ width: 375, height: 740 });
+
+  // Search finds the classmate; opening the thread loads it once and puts the cursor in the composer.
+  await ann.goto('/#chat');
+  await ann.getByRole('button', { name: 'Выбрать ученика' }).click();
+  await ann.locator('#chat-contact-search').fill(bobName.slice(0, 7));
+  await expect(ann.locator('.student-chat__contact')).toHaveCount(1);
+  await expect(ann.locator('.student-chat__contact')).toContainText(bobName);
+  const threadLoads = [];
+  ann.on('request', request => { if (new URL(request.url()).pathname === '/api/chat/messages' && request.method() === 'GET' && !request.url().includes('after=')) threadLoads.push(request.url()); });
+  await ann.locator('.student-chat__contact', { hasText: bobName }).click();
+  await expect(ann).toHaveURL(/#chat\/.+/);
+  await expect(ann.locator('#student-chat-message')).toBeFocused();
+  expect(threadLoads).toHaveLength(1);
+
+  // A double click sends once; the next message typed during sending is kept and goes after it.
+  const box = ann.locator('#student-chat-message');
+  await box.fill('Привет! Решил номер 5?');
+  await ann.getByRole('button', { name: 'Отправить сообщение' }).dblclick();
+  await box.fill('Там ответ 12');
+  await box.press('Enter');
+  const annBubbles = ann.locator('.student-chat__message.is-mine .student-chat__bubble');
+  await expect(annBubbles).toHaveText(['Привет! Решил номер 5?', 'Там ответ 12']);
+  await expect(box).toHaveValue('');
+  // Shift+Enter is a new line, not a send.
+  await box.fill('строка');
+  await box.press('Shift+Enter');
+  await expect(box).toHaveValue('строка\n');
+  await expect(annBubbles).toHaveCount(2);
+  await box.fill('');
+
+  // On a phone the list shows the unread count, and it grows without a reload.
+  await bob.goto('/#chat');
+  await bob.getByRole('button', { name: 'Выбрать ученика' }).click();
+  const fromAnn = bob.locator('.student-chat__contact', { hasText: annName });
+  await expect(fromAnn.locator('.chat-unread')).toHaveText('2');
+  await api(ann, 'POST', '/api/chat/messages', { recipientId: await userId(bob), text: 'И ещё номер 6' });
+  await expect(fromAnn.locator('.chat-unread')).toHaveText('3', { timeout: 15_000 });
+
+  // Opening the thread reads it: the counter goes at once.
+  await fromAnn.click();
+  await expect(bob.locator('.student-chat__bubble')).toHaveText(['Привет! Решил номер 5?', 'Там ответ 12', 'И ещё номер 6']);
+  await expect(bob.locator('.chat-unread')).toHaveCount(0);
+
+  // New messages arrive without a reload and the thread stays at the newest one.
+  const bobId = await userId(bob);
+  for (let i = 1; i <= 12; i++) await api(ann, 'POST', '/api/chat/messages', { recipientId: bobId, text: `Шаг ${i}\nподробнее` });
+  await expect(bob.locator('.student-chat__bubble').last()).toHaveText('Шаг 12\nподробнее', { timeout: 15_000 });
+  await expect.poll(() => bob.locator('.student-chat__log').evaluate(log => log.scrollHeight - log.clientHeight - log.scrollTop)).toBeLessThan(64);
+  await expect(bob.locator('.student-chat__message')).toHaveCount(15);
+
+  // The phone screen fits: no sideways scroll, and the composer is on screen above the tab bar.
+  expect(await bob.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  const composer = await bob.locator('.student-chat__composer').boundingBox();
+  const tabBar = await bob.locator('nav.pill-nav').boundingBox();
+  expect(composer.y + composer.height).toBeLessThanOrEqual(tabBar.y);
+
+  // The other side sees «Печатает…» while bob types, and his answer without a reload.
+  await bob.locator('#student-chat-message').fill('Сейчас посмотрю');
+  await expect(ann.locator('.chat-peer-presence')).toHaveText('Печатает…', { timeout: 12_000 });
+  await bob.locator('#student-chat-message').press('Enter');
+  await expect(ann.locator('.student-chat__message.is-theirs .student-chat__bubble')).toHaveText(['Сейчас посмотрю'], { timeout: 15_000 });
+
+  await Promise.all(contexts.map(context => context.close()));
+  expect(errors).toEqual([]);
+});

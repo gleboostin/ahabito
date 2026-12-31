@@ -653,7 +653,13 @@ function renderRoute(next, focus = true) {
       });
     }
     if(next==='chat' || next.startsWith('chat/')){
-      chatController=mountStudentChat(main,{api:accounts.api,uploadAttachment:accounts.uploadAttachment,user:authState.user,route:next,onNavigate:requestRoute});
+      // Moving between threads is the chat's own state: record it in the address
+      // without remounting, which would load everything twice and move focus.
+      const chatRoute=value=>value==='chat'||value.startsWith('chat/');
+      chatController=mountStudentChat(main,{api:accounts.api,uploadAttachment:accounts.uploadAttachment,user:authState.user,route:next,onNavigate:value=>{
+        if(chatRoute(value)&&chatRoute(route)&&normalizeRoute(`#${value}`)===value){if(value!==route){history.pushState(null,'',`#${value}`);route=value;}return;}
+        requestRoute(value);
+      }});
     }
     if(next==='rating')ratingController=mountRating(main,{api:accounts.api,user:authState.user,state,stats,lessons});
     if (next === 'adaptive' || next === 'adaptive/map') {

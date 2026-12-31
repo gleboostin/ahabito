@@ -240,7 +240,18 @@ async function thread(request, env, { user, body, now, url }) {
   if (!text || text.length>2000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(text)) {
     fail(400,'invalid_chat_message','Сообщение должно содержать до 2000 символов.');
   }
+  const clientId=body.clientId===undefined||body.clientId===null?null:body.clientId;
+  if(clientId!==null&&(typeof clientId!=='string'||!/^[A-Za-z0-9_-]{8,64}$/.test(clientId)))fail(400,'invalid_chat_message','Обнови страницу и отправь сообщение ещё раз.');
   const peer=await verifyPeer(db,user,peerId,now,{forSending:true});
+  // The same send repeated (a double tap, a retried request, a second tab)
+  // returns the stored message and does not count against the limits again.
+  const stored=async()=>clientId===null?null:db.prepare(`SELECT id,sender_id,recipient_id,body,created_at,delivered_at,read_at,edited_at,deleted_at,reply_to_id
+    FROM chat_messages WHERE sender_id=? AND client_id=?`).bind(user.id,clientId).first();
+  const repeated=await stored();
+  if(repeated){
+    if(repeated.recipient_id!==peer.id)fail(409,'chat_message_conflict','Обнови страницу и отправь сообщение ещё раз.');
+    return json({message:messageDto(repeated,user.id)});
+  }
   const replyToId=body.replyToId===undefined||body.replyToId===null?null:body.replyToId;
   if(replyToId!==null){
     if(!Number.isSafeInteger(replyToId)||replyToId<1)fail(400,'invalid_reply','Не удалось открыть исходное сообщение.');
@@ -250,13 +261,20 @@ async function thread(request, env, { user, body, now, url }) {
   }
   await rateLimit(env, `chat-send-minute:${user.id}`, 30, 60_000, now);
   await rateLimit(env, `chat-send-day:${user.id}`, 300, 86_400_000, now);
-  const row=await db.prepare(`INSERT INTO chat_messages(sender_id,recipient_id,body,created_at,reply_to_id)
-    SELECT ?,?,?,?,? WHERE ${activeSessionSql}
+  let row;
+  try{row=await db.prepare(`INSERT INTO chat_messages(sender_id,recipient_id,body,created_at,reply_to_id,client_id)
+    SELECT ?,?,?,?,?,? WHERE ${activeSessionSql}
       AND EXISTS(SELECT 1 FROM users peer WHERE peer.id=? AND peer.role='student' AND peer.status='active' AND peer.chat_discoverable=1)
       AND NOT EXISTS(SELECT 1 FROM chat_blocks b WHERE
         (b.blocker_id=? AND b.blocked_id=?) OR (b.blocker_id=? AND b.blocked_id=?))
     RETURNING id,sender_id,recipient_id,body,created_at,delivered_at,read_at,edited_at,deleted_at,reply_to_id`)
-    .bind(user.id,peer.id,text,now,replyToId,user.token_hash||'',user.id,now,peer.id,user.id,peer.id,peer.id,user.id).first();
+    .bind(user.id,peer.id,text,now,replyToId,clientId,user.token_hash||'',user.id,now,peer.id,user.id,peer.id,peer.id,user.id).first();}
+  catch(error){
+    // Two identical requests at once: the second loses the unique index race.
+    const raced=/UNIQUE/i.test(String(error?.message))?await stored():null;
+    if(!raced)throw error;
+    return json({message:messageDto(raced,user.id)});
+  }
   if(!row)fail(409,'chat_user_unavailable','Ученик больше не принимает сообщения.');
   return json({message:messageDto(row,user.id)},201);
 }
