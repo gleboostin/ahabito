@@ -25,10 +25,11 @@ import { createAccountClient } from './account-client.js';
 import { createAccountFlow, accountError } from './account-flow.js';
 import { togglePasswordVisibility } from './password-visibility.js';
 import { sidebarProfileView } from './card-nav-view.js';
-import { nextStep, previousStep, isLastStep, syncAccountType } from './auth-steps.js';
+import { createAuthScreen } from './auth-screen.js';
+import { profileSettingsView, profileFromSettings } from './profile-settings.js';
 import { examRoute, directionById } from './directions.js';
 import { examView } from './exam-space.js';
-import { renderAuth, renderAuthLoading, updateAuthLiveHints, accountIdentityView, accountCredentialsView, registrationTransferView } from './account-auth-ui.js';
+import { renderAuthLoading, updateAuthLiveHints, accountIdentityView, accountCredentialsView, registrationTransferView } from './account-auth-ui.js';
 import { setGuideOverrides } from './learner-guides.js';
 import { createTutorConversation, mountTutorChat } from './tutor-chat.js';
 import { mountStudentChat } from './chat-client.js';
@@ -71,7 +72,8 @@ let telegramPreviewName = '';
 let accountsReady = false;
 let accountStateChanged = false;
 let authState = {user:null,providers:{username:false},sync:'idle'};
-let authScreen = {mode:'login'};
+let authScreen = {mode:'credentials'};
+let authMode = 'login';
 let registrationTransferSkippedFor = null;
 let registrationTransferBusyFor = null;
 let registrationTransferError = '';
@@ -80,7 +82,7 @@ let accountPeriod = 7;
 let adminGeneration = 0;
 const credentialHosts = new WeakMap();
 const accounts = createAccountClient({
-  storage: { getItem:key=>localStorage.getItem(key), setItem:(key,value)=>localStorage.setItem(key,value), removeItem:key=>localStorage.removeItem(key) },
+  storage: { getItem:key=>localStorage.getItem(key), setItem:(key,value)=>localStorage.setItem(key,value), removeItem:key=>localStorage.removeItem(key), keys:()=>Object.keys(localStorage) },
   storageKey:STORAGE_KEY, freshState,
   normalizeState:value=>readState(value ? JSON.stringify(value) : null,lessons),
   onState:value=>{ state = value; session = null; accountStateChanged = true; },
@@ -118,23 +120,39 @@ const accounts = createAccountClient({
     if (accountsReady && route === 'admin' && !value.user) requestRoute('auth');
   },
 });
+// Credential setup for older accounts lives on the account page.
 const accountFlow = createAccountFlow({client:accounts,
-  onChange:value=>{authScreen=value;if(accountsReady && route==='auth') paintAuth();else if(accountsReady && route==='account')updateAccountCredentials(true);},
-  // After sign-in: the operator goes to the panel; a learner without the
-  // knowledge test is asked to take it; everyone else continues studying.
-  onAuthenticated:({mode,user}={})=>{session=null;
-    if(user?.role==='admin' && mode!=='register'){requestRoute('admin');return;}
-    if(user?.accountType==='teacher'){requestRoute('classroom');return;}
-    // Guest lessons from this browser can move into the new account first.
-    if(mode==='register' && authState.canImportGuest){requestRoute('onboarding');return;}
-    if(!state.learner.onboarded){requestRoute((mode!=='register' && authState.canImportGuest) ? 'account' : 'onboarding');return;}
-    // A question typed before signing in is answered first; the test waits.
-    if(pendingTutorQuery){requestRoute('classes');return;}
-    if(!state.learner.assessment){requestRoute('assessment');return;}
-    requestRoute('today');},
+  onChange:value=>{authScreen=value;if(accountsReady && route==='account')updateAccountCredentials(true);},
   onCredentialsSaved:()=>{if(route==='account')updateAccountIdentity();notify('Никнейм и пароль сохранены.');},
-  onGuest:()=>requestRoute(state.learner.onboarded?'today':'onboarding'),
 });
+// Sign-in and registration screen. After success: the operator goes to the
+// panel, a teacher to the home with the approval banner, a learner without the
+// knowledge test is asked to take it (unless they chose «Пройти позже»).
+const authController = createAuthScreen({client:accounts,
+  getGuestState:()=>authState.user ? null : state,
+  onAuthenticated:afterAuthentication,
+});
+function afterAuthentication({mode,user}={}) {
+  session=null; authMode='login';
+  // The registration form already asked whether to move guest lessons.
+  if(mode==='register' && user?.id)registrationTransferSkippedFor=user.id;
+  if(user?.role==='admin' && mode!=='register'){requestRoute('admin');return;}
+  if(user?.accountType==='teacher'){requestRoute(user.teacherStatus==='approved' && mode!=='register' ? 'classroom' : 'today');return;}
+  if(!state.learner.onboarded){requestRoute((mode!=='register' && authState.canImportGuest) ? 'account' : 'onboarding');return;}
+  // A question typed before signing in is answered first; the test waits.
+  if(pendingTutorQuery){requestRoute('classes');return;}
+  if(!state.learner.assessment && !state.learner.assessmentDeferredAt){requestRoute('assessment');return;}
+  requestRoute('today');
+}
+// A teacher waiting for approval sees why classes are not available yet.
+function teacherBanner(main) {
+  const status=authState.user?.accountType==='teacher' ? authState.user.teacherStatus : null;
+  if(!status || status==='approved' || !main)return;
+  main.insertAdjacentHTML('beforebegin',status==='revoked'
+    ? '<aside class="teacher-banner teacher-banner--revoked" role="status"><strong>Доступ учителя не подтверждён</strong><span>Администратор отклонил заявку или отозвал доступ. Если это ошибка, напиши ему.</span></aside>'
+    : '<aside class="teacher-banner" role="status"><strong>Заявка учителя на проверке</strong><span>Как только администратор её подтвердит, в разделе «Мои классы» появится создание классов. Пока можно пользоваться Ahabito как обычно.</span><a class="text-link" href="#classroom">Мои классы</a></aside>');
+}
+function openAuth(mode='login'){authMode=mode==='register'?'register':'login';requestRoute('auth');}
 
 // The nickname is canonical (lower case); show the casing typed at sign-up.
 function accountName(user) {
@@ -148,15 +166,7 @@ function refreshSidebarProfile() {
   card.outerHTML=sidebarProfileView({name:profile?.name,grade:profile?.grade ?? state.grade},authState.user);
 }
 function paintAuth() {
-  // Keep fields in the active form through inline validation. Secrets live only
-  // in the form and this render call; changing mode or leaving clears the form.
-  const form=root.querySelector('[data-auth-form]');
-  const passwords=form?.dataset?.authForm===authScreen.mode
-    ? Array.from(form.querySelectorAll?.('input[name="password"],input[name="currentPassword"]') || []).map(input=>[input.name,input.value]) : [];
-  root.innerHTML=renderAuth({...authScreen,providers:authState.providers});
-  for(const [name,value] of passwords){const input=root.querySelector(`input[name="${name}"]`);if(input)input.value=value;}
-  updateAuthLiveHints(root.querySelector('[data-auth-form]'));
-  document.title='Вход · Ahabito';
+  authController.mount(root,{mode:authMode,available:authState.providers?.username!==false});
 }
 function updateAccountIdentity() {
   const host=document.querySelector('#account-identity-root');
@@ -212,15 +222,15 @@ async function accountAction(button) {
   }
   try {
     if(action==='auth-toggle-password')togglePasswordVisibility(button);
-    else if(action==='auth-mode')accountFlow.show(button.dataset.mode);
+    else if(action==='auth-mode')openAuth(button.dataset.mode);
     else if(action==='auth-cancel')accountFlow.cancel();
-    else if(action==='auth-guest')accountFlow.guest();
+    else if(action==='auth-guest'){accounts.useGuest();requestRoute(state.learner.onboarded?'today':'onboarding');}
     else if(action==='auth-sync-retry')await accounts.retrySync();
     else if(action==='auth-import'){await accounts.importGuest();renderRoute('account',false);}
     else if(action==='auth-remote'){await accounts.reloadRemote();renderRoute('account',false);}
     else if(action==='auth-local' && window.confirm('Заменить прогресс в аккаунте версией с этого устройства?')){await accounts.replaceRemote();renderRoute('account',false);}
     else if(action==='auth-logout'){
-      await accounts.logout();accountDisplayName='';accountFlow.show('login');requestRoute('auth');
+      await accounts.logout();accountDisplayName='';registrationTransferSkippedFor=null;openAuth('login');
     }
   }catch(error){notify(error.code==='unsynced_progress'?'Сначала сохрани изменения в аккаунте или выбери версию прогресса. Выход отменён.':accountError(error));}
   return true;
@@ -494,7 +504,8 @@ function renderRoute(next, focus = true) {
   adaptiveController?.destroy(); adaptiveController = null;
   adminGeneration++;
   adminController?.destroy();adminController=null;
-  if((route==='auth' || route==='account') && next!==route)accountFlow.leave();
+  if(route==='account' && next!==route)accountFlow.leave();
+  if(route==='auth' && next!==route)authController.unmount();
   readyCommit?.destroy();
   readyCommit = null;
   aboutMotion?.destroy();
@@ -502,7 +513,9 @@ function renderRoute(next, focus = true) {
   const motionBefore = interfaceMotion.capture();
   if(next==='admin' && !authState.user)next='auth';
   if(next==='auth' && authState.user)next=authState.user.accountType==='teacher' ? 'classroom' : state.learner.onboarded || authState.canImportGuest?'account':'onboarding';
-  if (!state.learner.onboarded && !['auth','admin'].includes(next) && !(next==='account' && authState.user) && authState.user?.accountType!=='teacher') next = 'onboarding';
+  // Teachers and the operator use the app without a learner questionnaire.
+  const needsProfile=authState.user?.accountType!=='teacher' && authState.user?.role!=='admin';
+  if (!state.learner.onboarded && !['auth','admin'].includes(next) && !(next==='account' && authState.user) && needsProfile) next = 'onboarding';
   // A finished profile skips the questionnaire, except to offer moving guest lessons in.
   else if (next === 'onboarding' && !(authState.canImportGuest && registrationTransferSkippedFor!==authState.user?.id)) next = 'today';
   const transferBeforeSetup=next==='onboarding' && authState.canImportGuest && registrationTransferSkippedFor!==authState.user?.id;
@@ -551,7 +564,8 @@ function renderRoute(next, focus = true) {
       ? assessmentPreparation
         ? assessmentLoadingView(assessmentPreparation.stage, storageWorking)
         : assessmentView(state.learner, lessons, storageWorking, state)
-      : onboardingView(state.learner, next === 'settings', storageWorking);
+      : next === 'settings' ? profileSettingsView(state.learner)
+      : onboardingView(state.learner, false, storageWorking);
     const privacyNote=document.querySelector('.onboarding-privacy');
     if(authState.user && privacyNote && storageWorking)privacyNote.textContent='Ответы сохраняются в аккаунте. Можно продолжить на другом устройстве.';
     if(next==='onboarding' && !authState.user)document.querySelector('#main-content')?.insertAdjacentHTML('beforeend','<p class="onboarding-account-link"><a href="#auth">Уже есть аккаунт? Войти</a></p>');
@@ -667,6 +681,7 @@ function renderRoute(next, focus = true) {
         if (generation === homeRenderGeneration) main.innerHTML = '<p role="alert">Не удалось открыть классы. Обнови страницу.</p>';
       });
     }
+    if(next==='today')teacherBanner(main);
     if(next==='assistant')main.setAttribute('aria-label','Помощник');
     if(next==='account')updateAccountIdentity();
     if (next === 'topics') updateResults();
@@ -966,6 +981,12 @@ document.addEventListener('click', (event) => {
     document.querySelector('#main-content')?.scrollIntoView({block:'start'});
     return;
   }
+  if (link?.dataset.action === 'assessment-later') {
+    // Remember the choice with the account so the test is not offered at every sign-in.
+    event.preventDefault();
+    state.learner.assessmentDeferredAt = Date.now(); save(); requestRoute('today');
+    return;
+  }
   if (link && link.getAttribute('href') !== '#main-content') {
     event.preventDefault();
     requestRoute(normalizeRoute(link.getAttribute('href')));
@@ -979,8 +1000,6 @@ document.addEventListener('click', (event) => {
     if(host)host.innerHTML=accountPeriodView(state,accountPeriod);
     return;
   }
-  if(button.dataset.action==='register-step-next'){nextStep(button.form);return;}
-  if(button.dataset.action==='register-step-back'){previousStep(button.form);return;}
   if(button.dataset.action?.startsWith('auth-')){void accountAction(button);return;}
   if (route === 'assessment' && assessmentPreparation) return;
   if (button.dataset.mathInsert != null) { insertMathSymbol(button.dataset.mathInsert); return; }
@@ -1054,7 +1073,7 @@ document.addEventListener('click', (event) => {
   if (onboardingAction === 'setup-test' || onboardingAction === 'setup-skip') {
     if (completeSetup()) {
       if (onboardingAction === 'setup-test') startAssessment();
-      else requestRoute('ready');
+      else { state.learner.assessmentDeferredAt = Date.now(); save(); requestRoute('ready'); }
     }
     return;
   }
@@ -1156,12 +1175,31 @@ document.addEventListener('click', (event) => {
     }
   }
 });
+function saveProfileSettings(form) {
+  const result=profileFromSettings(new FormData(form),state.learner.profile||{});
+  if(result.error){
+    const typed=Object.fromEntries(new FormData(form));
+    root.innerHTML=profileSettingsView({...state.learner,profile:{...state.learner.profile,...typed,grade:Number(typed.grade)||null}},result);
+    root.querySelector(`[name="${result.field}"]`)?.focus();
+    return;
+  }
+  const previous=state.learner.profile||{};
+  const changedGrade=previous.grade!==result.profile.grade, changedFocus=previous.focus!==result.profile.focus;
+  state.learner.profile=result.profile;
+  state.learner.setup={...state.learner.setup,step:0,name:result.profile.name,grade:result.profile.grade,goal:result.profile.goal,focus:result.profile.focus,country:result.profile.country,birthDate:result.profile.birthDate||''};
+  state.learner.onboarded=true;
+  state.grade=result.profile.grade;
+  if(changedGrade || changedFocus){state.learner.assessment=null;state.learner.assessmentDraft=null;}
+  save();
+  requestRoute('account');
+  notify('Учебный профиль обновлён.');
+}
 document.addEventListener('submit', event => {
+  if(event.target.id==='profile-settings-form'){event.preventDefault();saveProfileSettings(event.target);return;}
   if(event.target.dataset?.authForm){
     event.preventDefault();
-    // Enter on an earlier registration step means «Далее», not «Зарегистрироваться».
-    if(event.target.dataset.authForm==='register' && !isLastStep(event.target)){nextStep(event.target);return;}
-    void accountFlow.submit(event.target.dataset.authForm,Object.fromEntries(new FormData(event.target)));
+    // Sign-in and registration forms handle their own submit; this is credential setup.
+    if(event.target.dataset.authForm==='credentials')void accountFlow.submit('credentials',Object.fromEntries(new FormData(event.target)));
     return;
   }
   if (event.target.id === 'home-search-form') {
@@ -1191,7 +1229,6 @@ document.addEventListener('submit', event => {
   if (s.step === 0 || s.step === 4) advanceSetup();
 });
 document.addEventListener('change', event => {
-  if (event.target.name === 'accountType' && event.target.form?.dataset.authForm === 'register') { syncAccountType(event.target.form); return; }
   if (event.target.closest('#onboarding-form')) { captureSetup(); save(); return; }
   if (event.target.id === 'grade-select') {
     state.grade=Number(event.target.value);
@@ -1203,7 +1240,8 @@ document.addEventListener('change', event => {
   }
 });
 document.addEventListener('input', event => {
-  if (event.target.matches?.('form[data-auth-form] input, form[data-auth-form] select')) { updateAuthLiveHints(event.target.form, event.target); return; }
+  if (event.target.matches?.('form[data-auth-form="credentials"] input')) { updateAuthLiveHints(event.target.form, event.target); return; }
+  if (event.target.closest?.('[data-auth-screen]')) return;
   if (event.target.matches?.('[data-course-input], [data-course-notes]')) { updateCourseInput(event.target); return; }
   if (event.target.closest('#onboarding-form')) { captureSetup(); save(); return; }
   if (event.target.id === 'topic-search') {

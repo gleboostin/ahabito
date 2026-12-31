@@ -458,3 +458,20 @@ test('destroy aborts bootstrap and cannot emit a late state change', async t => 
   assert.equal(calls[0].signal.aborted, true);
   assert.equal(states.length, 0);
 });
+
+test('signing out removes progress copies, backups and chat history but keeps the theme', async t => {
+  const storage = memoryStorage({ [key]: progress('guest-lesson'), [`${key}:account:alice`]: progress('lesson'), [`${key}:account:alice:backup`]: progress('old'),
+    'test.tutor.history': { chats: ['личный вопрос'] }, 'test.theme': 'dark', 'other.app': 'kept' });
+  storage.removeItem = name => storage.values.delete(name);
+  storage.keys = () => [...storage.values.keys()];
+  const { client } = setup(t, request => {
+    if (request.path === '/api/auth/session') return response(session('alice'));
+    if (request.path === '/api/account/progress') return response({ state: progress('lesson'), revision: 1 });
+    if (request.path.endsWith('/logout')) return response({ ok: true, clearLocalData: true });
+    return response({});
+  }, { storage, keepOnLogout: ['test.theme'] });
+  await client.init(); await settle();
+  await client.logout();
+  assert.deepEqual([...storage.values.keys()].sort(), ['other.app', 'test.theme']);
+  assert.equal(client.snapshot().user, null);
+});

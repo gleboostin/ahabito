@@ -1,6 +1,4 @@
 import { esc, icon } from './ui.js';
-import { GRADES, GOALS, SOURCES } from './account-fields.js';
-import { birthDateBounds } from './learner.js';
 
 const string = value => typeof value === 'string' ? value.trim() : '';
 const errorView = error => string(error) ? `<p class="account-auth-error" role="alert">${esc(string(error))}</p>` : '';
@@ -39,130 +37,7 @@ export function renderAuthLoading() {
   </div>`;
 }
 
-const fieldError = (id, message) => message ? `<p class="auth-field-error" id="${id}" role="alert">${esc(message)}</p>` : '';
-const spinner = '<span class="auth-spinner" aria-hidden="true"></span>';
-
-function authTabs(registering, busy) {
-  const tab = (mode, label, selected) => `<button type="button" role="tab" class="auth-tab" aria-selected="${selected}"${selected ? '' : ` data-action="auth-mode" data-mode="${mode}"`}${busy && !selected ? ' disabled' : ''}>${label}</button>`;
-  return `<div class="auth-tabs" role="tablist" aria-label="Вход или регистрация">${tab('login', 'Вход', !registering)}${tab('register', 'Регистрация', registering)}</div>`;
-}
-
-function authUsernameField(username, registering, error) {
-  const describedBy = [registering ? 'auth-username-hint' : '', error ? 'auth-username-error' : ''].filter(Boolean).join(' ');
-  return `<div class="account-auth-field auth-field${error ? ' is-invalid' : ''}">
-    <label for="auth-username"><span>Имя пользователя</span></label>
-    <input id="auth-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" required value="${esc(string(username))}" placeholder="${registering ? 'Например, Алия или alina_math' : 'Твой никнейм'}"${describedBy ? ` aria-describedby="${describedBy}"` : ''}${error ? ' aria-invalid="true"' : ''}${registering ? ' data-auth-live="username"' : ''}>
-    ${fieldError('auth-username-error', error)}
-    ${registering ? '<p class="account-auth-field-hint" id="auth-username-hint" data-auth-hint="username">Русские или латинские буквы, цифры, пробел, точка, _ и -. От 2 до 32 символов. <span class="visually-hidden">Регистр не важен.</span></p>' : ''}
-  </div>`;
-}
-
-function authPasswordField(registering, error) {
-  const describedBy = [registering ? 'auth-password-hint' : '', error ? 'auth-password-error' : ''].filter(Boolean).join(' ');
-  return `<div class="account-auth-field account-auth-password auth-field${error ? ' is-invalid' : ''}">
-    <label for="auth-password">Пароль</label>
-    <div class="account-auth-password-control"><input id="auth-password" name="password" type="password" autocomplete="${registering ? 'new-password' : 'current-password'}" minlength="${registering ? 12 : 1}" maxlength="128" required placeholder="${registering ? 'Минимум 12 символов' : 'Введи пароль'}"${describedBy ? ` aria-describedby="${describedBy}"` : ''}${error ? ' aria-invalid="true"' : ''}${registering ? ' data-auth-live="password"' : ''}><button class="account-password-toggle" type="button" data-action="auth-toggle-password" aria-controls="auth-password" aria-label="Показать пароль" aria-pressed="false">${eyeIcon}</button></div>
-    ${fieldError('auth-password-error', error)}
-    ${registering ? `<div class="auth-strength" data-auth-strength="0" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-    <p class="account-auth-field-hint auth-password-rule" id="auth-password-hint" data-auth-hint="password"><span class="auth-rule-mark" aria-hidden="true"></span><span>От 12 до 128 символов</span><span class="auth-strength-label" data-auth-strength-label></span></p>` : ''}
-  </div>`;
-}
-
-const PROFILE_FIELDS = ['grade', 'birthDate', 'goal', 'source'];
-/** Registration asks for the learner profile on the same screen as the credentials. */
-// Registration is a short wizard: one question per step, «Далее» between
-// them, and a single request at the end. Steps only show and hide parts of
-// one form, so answers stay in the fields while the learner moves around.
-export const REGISTER_STEPS = [
-  { fields: ['username', 'password'], title: 'Придумай имя и пароль', lead: 'С ними ты будешь входить в Ahabito.' },
-  { fields: ['grade'], title: 'В каком ты классе?', lead: 'Подберём программу твоего класса.' },
-  { fields: ['birthDate'], title: 'Когда у тебя день рождения?', lead: 'Дату видишь только ты и администратор.' },
-  { fields: ['goal'], title: 'Чего хочешь добиться?', lead: 'От цели зависит, с чего начнём.' },
-  { fields: ['source'], title: 'Откуда ты о нас узнал?', lead: 'Последний вопрос — и короткий тест.' },
-];
-export const stepOfField = field => Math.max(0, REGISTER_STEPS.findIndex(step => step.fields.includes(field)));
-
-function choiceCards(name, options, value, error, invalid, described) {
-  return `<fieldset class="account-auth-field auth-field auth-choices${invalid}"${described}><legend class="sr-only">${name === 'goal' ? 'Цель' : 'Откуда ты о нас узнал'}</legend>
-      <div class="auth-choices__list">${options.map(item => `<label class="auth-choice"><input type="radio" name="${name}" value="${esc(item.id)}"${value === item.id ? ' checked' : ''}><span><strong>${esc(item.label)}</strong>${item.description ? `<small>${esc(item.description)}</small>` : ''}</span></label>`).join('')}</div>
-      ${fieldError(`auth-${name}-error`, error)}
-    </fieldset>`;
-}
-
-function registerSteps({ username, profile = {}, errorField = '', error = '', active = 0 }) {
-  const err = field => errorField === field ? error : '';
-  const invalid = field => errorField === field ? ' is-invalid' : '';
-  const described = field => errorField === field ? ` aria-describedby="auth-${field}-error" aria-invalid="true"` : '';
-  const bounds = birthDateBounds();
-  const bodies = [
-    `<fieldset class="account-auth-field auth-field auth-choices"><legend>Я регистрируюсь как</legend><div class="auth-choices__list">
-      <label class="auth-choice"><input type="radio" name="accountType" value="student"${profile.accountType !== 'teacher' ? ' checked' : ''}><span><strong>Ученик</strong><small>Учиться и присоединяться к классу</small></span></label>
-      <label class="auth-choice"><input type="radio" name="accountType" value="teacher"${profile.accountType === 'teacher' ? ' checked' : ''}><span><strong>Учитель</strong><small>Создавать классы после подтверждения администратором</small></span></label>
-    </div></fieldset>${authUsernameField(username, true, err('username'))}${authPasswordField(true, err('password'))}`,
-    `<fieldset class="account-auth-field auth-field auth-grade${invalid('grade')}"${described('grade')}><legend class="sr-only">Класс</legend>
-      <div class="auth-grade__options">${GRADES.map(grade => `<label><input type="radio" name="grade" value="${grade}"${Number(profile.grade) === grade ? ' checked' : ''}><span>${grade}</span></label>`).join('')}</div>
-      ${fieldError('auth-grade-error', err('grade'))}
-    </fieldset>`,
-    `<div class="account-auth-field auth-field${invalid('birthDate')}">
-      <label for="auth-birthDate" class="sr-only">Дата рождения</label>
-      <input id="auth-birthDate" name="birthDate" type="date" required min="${bounds.min}" max="${bounds.max}" value="${esc(string(profile.birthDate))}"${described('birthDate')}>
-      ${fieldError('auth-birthDate-error', err('birthDate'))}
-    </div>`,
-    choiceCards('goal', GOALS, profile.goal, err('goal'), invalid('goal'), described('goal')),
-    choiceCards('source', SOURCES, profile.source, err('source'), invalid('source'), described('source')),
-  ];
-  return `<div class="auth-steps" data-auth-steps data-step="${active}">
-      <div class="auth-stepper" aria-hidden="true"><span>Шаг <b data-auth-step-number>${active + 1}</b> из <b data-auth-step-total>${profile.accountType === 'teacher' ? 1 : REGISTER_STEPS.length}</b></span><div class="auth-stepper__bar"><i style="width:${(active + 1) / (profile.accountType === 'teacher' ? 1 : REGISTER_STEPS.length) * 100}%"></i></div></div>
-      ${REGISTER_STEPS.map((step, index) => `<section class="auth-step" data-auth-step="${index}" aria-labelledby="auth-step-title-${index}"${index === active ? '' : ' hidden'}>
-        <h2 class="auth-step__title" id="auth-step-title-${index}" tabindex="-1">${step.title}</h2>
-        <p class="auth-step__lead">${step.lead}</p>
-        ${bodies[index]}
-      </section>`).join('')}
-    </div>`;
-}
-
-/** Render nickname/password forms. Authentication belongs to the caller. */
-export function renderAuth({ mode = 'login', busy = false, error = '', errorField = '', allowGuest = true, providers = {}, username = '', info = '', profile = {} } = {}) {
-  const screen = mode === 'register' ? 'register' : 'login';
-  const registering = screen === 'register';
-  const available = providers?.username !== false;
-  const locked = busy || !available;
-  const inline = ['username', 'password', ...(registering ? PROFILE_FIELDS : [])].includes(errorField) ? errorField : '';
-  const generalError = inline ? '' : error;
-  const submitLabel = busy ? `${spinner}${registering ? 'Создаём аккаунт…' : 'Входим…'}` : registering ? 'Зарегистрироваться' : 'Войти';
-  // After an error the wizard reopens on the step that holds the field, or on
-  // the last step when the server rejected the whole request.
-  const active = registering ? (profile.accountType === 'teacher' ? 0 : inline ? stepOfField(inline) : error ? REGISTER_STEPS.length - 1 : 0) : 0;
-  const lastStep = profile.accountType === 'teacher' || active === REGISTER_STEPS.length - 1;
-  return `<div class="account-auth-page auth-studio">${authBackdrop()}
-    <main class="account-auth-main" id="main-content" tabindex="-1">
-      <section class="account-auth-card auth-card" aria-labelledby="account-auth-title">
-        ${authBrand()}
-        ${authTabs(registering, busy)}
-        <header class="auth-heading">
-          <h1 id="account-auth-title">${registering ? 'Регистрация' : 'Вход'}</h1>
-          ${registering ? '' : '<p class="account-auth-lead">Войди, чтобы продолжить занятия с того же места.</p>'}
-        </header>
-        ${available ? '' : `<p class="auth-notice" role="status">${registering ? 'Регистрация' : 'Вход'} по паролю сейчас отключён на сервере. Пока можно заниматься без аккаунта — прогресс сохранится в этом браузере.</p>`}
-        ${infoView(info)}${errorView(generalError)}
-        <form class="account-auth-form" data-auth-form="${screen}" method="post" aria-busy="${busy}" novalidate><fieldset${locked ? ' disabled' : ''}>
-          ${registering ? registerSteps({ username, profile, errorField: inline, error, active }) : `${authUsernameField(username, false, inline === 'username' ? error : '')}${authPasswordField(false, inline === 'password' ? error : '')}`}
-          ${registering ? `<div class="auth-step-actions">
-            <button type="button" class="button button-ghost auth-step-back" data-action="register-step-back"${active === 0 ? ' hidden' : ''}${locked ? ' disabled' : ''}>Назад</button>
-            <button type="button" class="button button-primary auth-submit auth-step-next" data-action="register-step-next"${lastStep ? ' hidden' : ''}${locked ? ' disabled' : ''}>Далее</button>
-            <button type="submit" class="button button-primary auth-submit auth-step-finish"${lastStep ? '' : ' hidden'}${locked ? ' disabled' : ''}>${submitLabel}</button>
-          </div>` : `<button type="submit" class="button button-primary auth-submit"${locked ? ' disabled' : ''}>${submitLabel}</button>`}
-        </fieldset></form>
-        ${registering ? '<p class="auth-terms">Нажимая «Зарегистрироваться», ты принимаешь <a href="/terms.html" target="_blank" rel="noopener">условия использования</a> и <a href="/privacy.html" target="_blank" rel="noopener">политику конфиденциальности</a>.</p>' : ''}
-        <p class="account-auth-switch">${registering ? 'Уже есть аккаунт?' : 'Ещё нет аккаунта?'} <button type="button" data-action="auth-mode" data-mode="${registering ? 'login' : 'register'}"${busy ? ' disabled' : ''}>${registering ? 'Войти' : 'Зарегистрироваться'}</button></p>
-        ${allowGuest ? `<div class="account-auth-guest"><span class="auth-divider"><span>или</span></span><button type="button" class="button button-ghost auth-guest-button" data-action="auth-guest"${busy ? ' disabled' : ''}>Продолжить без аккаунта</button><p>Прогресс останется только в этом браузере.</p></div>` : ''}
-      </section>
-      ${legalLinks()}
-    </main>
-  </div>`;
-}
-
-/** Live hints for the registration form; returns the rendered strength (0–4). */
+/** Password strength from 0 to 4, shown while a new password is typed. */
 export function passwordStrength(value) {
   if (typeof value !== 'string' || !value) return 0;
   let score = value.length >= 12 ? 1 : 0;
@@ -172,6 +47,7 @@ export function passwordStrength(value) {
   return Math.min(score, 4);
 }
 const strengthLabels = ['', 'Надёжность: слабый', 'Надёжность: средний', 'Надёжность: хороший', 'Надёжность: отличный'];
+/** Live hints for the credential setup form on the account page. */
 export function updateAuthLiveHints(form, edited = null) {
   // Editing a field clears only that field's stale server/validation message.
   const field = edited?.closest?.('.auth-field.is-invalid, fieldset.auth-grade.is-invalid');

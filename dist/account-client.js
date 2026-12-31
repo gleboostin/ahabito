@@ -1,3 +1,4 @@
+import { mergeGuestProgress } from './account-fields.js';
 const copy = value => JSON.parse(JSON.stringify(value));
 const validRevision = value => Number.isSafeInteger(value) && value >= 0;
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
@@ -8,7 +9,7 @@ const clientError = (message, code, status = 0) => Object.assign(new Error(messa
 export function createAccountClient({
   fetchImpl = globalThis.fetch?.bind(globalThis), storage = globalThis.localStorage,
   storageKey = 'ahabito.progress.v1', normalizeState = value => value, freshState = () => ({}),
-  onChange = () => {}, onState = () => {}, debounceMs = 600, timeoutMs = 10000, authTimeoutMs = 25000, tutorTimeoutMs = 35000,
+  onChange = () => {}, onState = () => {}, keepOnLogout = ['ahabito.theme'], debounceMs = 600, timeoutMs = 10000, authTimeoutMs = 25000, tutorTimeoutMs = 35000,
 } = {}) {
   if (typeof fetchImpl !== 'function') throw new TypeError('A fetch implementation is required.');
   const normalized = value => copy(normalizeState(value == null ? freshState() : copy(value)) ?? freshState());
@@ -35,14 +36,7 @@ export function createAccountClient({
       && !state.activity?.length && !state.learner?.assessment;
   };
   // Guest lessons, XP and activity move into the account; the sign-up profile stays.
-  // A guest test result is kept only when it was taken for the same grade.
-  const withAccountProfile = (guestState, accountState) => {
-    const learner = accountState.learner || {}, grade = learner.profile?.grade;
-    const guestResult = guestState.learner?.assessment;
-    return { ...guestState, grade: grade ?? guestState.grade,
-      learner: { ...learner, assessment: guestResult && guestResult.grade === grade ? guestResult : learner.assessment ?? null,
-        assessmentDraft: guestState.learner?.assessmentDraft?.grade === grade ? guestState.learner.assessmentDraft : null } };
-  };
+  const withAccountProfile = mergeGuestProgress;
   let current = { status: 'loading', user: null, providers: {}, googlePending: null, sync: 'idle', error: '', revision: 0, dirty: false, state: guest() };
   const accountKey = id => `${storageKey}:account:${id}`;
   const alive = token => !destroyed && generation === token;
@@ -338,6 +332,19 @@ export function createAccountClient({
     current.revision = conflictRemote.revision; current.dirty = true; current.sync = 'pending'; current.error = '';
     conflictRemote = null; persist(); notify(); return synchronize();
   }
+  /** Signing out leaves nothing personal in this browser: progress copies,
+   * backups and tutor history go; only settings like the theme stay. */
+  function clearLocalData(userId) {
+    memory.clear();
+    const prefix = storageKey.split('.')[0] + '.';
+    let keys = [];
+    try { keys = typeof storage?.keys === 'function' ? storage.keys() : []; } catch { keys = []; }
+    const known = [storageKey, ...(userId ? [accountKey(userId), `${accountKey(userId)}:backup`, `${accountKey(userId)}:remote-backup`] : [])];
+    for (const key of new Set([...keys.filter(key => key.startsWith(prefix)), ...known])) {
+      if (keepOnLogout.includes(key)) continue;
+      try { storage?.removeItem?.(key); } catch { /* storage unavailable */ }
+    }
+  }
   async function logout() {
     if (destroyed) return snapshot();
     if (leaving) throw clientError('Выход уже выполняется.', 'logout_in_progress');
@@ -346,9 +353,11 @@ export function createAccountClient({
       if (current.user && current.dirty) await synchronize();
       if (!alive(token)) return snapshot();
       if (current.dirty) throw clientError('Сначала сохрани прогресс или разреши конфликт. Выход пока отменён.', 'unsynced_progress');
+      const userId = current.user?.id;
       await api('/api/auth/logout', { method: 'POST', body: {} });
       if (!alive(token)) return snapshot();
       csrfToken = ''; current.googlePending = null;
+      clearLocalData(userId);
       return useGuest();
     } finally { if (alive(token)) { leaving = false; notify(); } }
   }

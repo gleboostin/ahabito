@@ -42,7 +42,8 @@ export const stepsFor = accountType => REGISTER_FLOW[accountTypeOf(accountType)]
 export const stepOfField = (accountType, field) => Math.max(0, stepsFor(accountType).findIndex(fields => fields.includes(field)));
 
 const text = value => typeof value === 'string' ? value : '';
-const clean = value => text(value).normalize('NFKC').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().replace(/\s+/gu, ' ');
+// NFC keeps signs such as «№» as typed; nicknames use their own stricter rule.
+const clean = value => text(value).normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().replace(/\s+/gu, ' ');
 const day = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const yearsBefore = (now, years) => new Date(now.getFullYear() - years, now.getMonth(), now.getDate());
 

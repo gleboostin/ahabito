@@ -226,6 +226,7 @@ test('statistics rebuild stops on an unchanged cursor and on oversized or rate l
   for (const failure of [null,'progress_too_complex','rate_limited']) {
     const root=fakeRoot(); let writes=0;
     const controller=mountAdmin(root,{api:async(path)=>{
+      if(path.startsWith('/api/adaptive/classroom'))return {pendingTeachers:[]};
       if(path.endsWith('/overview'))return {progressSummariesPending:3};
       if(path.startsWith('/api/admin/users?'))return {users:[]};
       writes++;
@@ -245,6 +246,7 @@ test('cancelling or destroying a rebuild aborts its request and cannot start ano
   for(const destroy of [false,true]) {
     const root=fakeRoot(), pending=deferred();let writes=0,signal;
     const controller=mountAdmin(root,{api:async(path,options)=>{
+      if(path.startsWith('/api/adaptive/classroom'))return {pendingTeachers:[]};
       if(path.endsWith('/overview'))return {progressSummariesPending:5};
       if(path.startsWith('/api/admin/users?'))return {users:[]};
       writes++;signal=options.signal;return pending.promise;
@@ -263,6 +265,7 @@ test('cancelling or destroying a rebuild aborts its request and cannot start ano
 test('expired authorization during a rebuild removes private data and does not request more summaries', async t => {
   const root=fakeRoot(),calls=[];
   const controller=mountAdmin(root,{api:async(path)=>{
+    if(path.startsWith('/api/adaptive/classroom'))return {pendingTeachers:[]};
     calls.push(path);
     if(path.endsWith('/overview'))return {totalUsers:847,progressSummariesPending:3};
     if(path.startsWith('/api/admin/users?'))return {users:[]};
@@ -290,4 +293,38 @@ test('authorization failure while refreshing after a rebuild error takes precede
   click(root,'rebuild-summaries');await settle();
   assert.match(root.innerHTML,/Сессия завершилась/);
   assert.doesNotMatch(root.innerHTML,/847|admin-metric|Обратись к разработчику/);
+});
+
+test('teacher requests can be approved or rejected from the panel', async t => {
+  const root=fakeRoot(),posts=[];
+  let pending=[{username:'anna_t',display_name:'Анна Петровна',school:'Школа 7',requested_at:'2026-12-30T10:00:00Z'},{username:'boris_t',display_name:'',school:null,requested_at:'2026-12-30T11:00:00Z'}];
+  const controller=mountAdmin(root,{api:async(path,options={})=>{
+    if(path.endsWith('/overview'))return {totalUsers:3};
+    if(path.startsWith('/api/admin/users?'))return {users:[]};
+    if(path==='/api/adaptive/classroom/classes')return {classes:[],pendingTeachers:pending};
+    if(path==='/api/adaptive/classroom/teacher'){posts.push(options.body);pending=pending.filter(item=>item.username!==options.body.username);return {ok:true};}
+    throw new Error(`unexpected ${path}`);
+  }});
+  t.after(()=>controller.destroy());await controller.ready;await settle();
+  assert.match(root.innerHTML,/Заявки учителей/);
+  assert.match(root.innerHTML,/Анна Петровна[\s\S]*@anna_t · Школа 7/);
+  click(root,'teacher-approve',{adminTeacher:'anna_t'});await settle();
+  assert.deepEqual(posts[0],{username:'anna_t',action:'grant'});
+  assert.match(root.innerHTML,/@anna_t подтверждён/);
+  assert.doesNotMatch(root.innerHTML,/data-admin-teacher="anna_t"/);
+  click(root,'teacher-reject',{adminTeacher:'boris_t'});await settle();
+  assert.deepEqual(posts[1],{username:'boris_t',action:'revoke'});
+  assert.match(root.innerHTML,/Новых заявок нет/);
+});
+
+test('the teacher block stays hidden when the classroom service is unavailable', async t => {
+  const root=fakeRoot();
+  const controller=mountAdmin(root,{api:async path=>{
+    if(path.endsWith('/overview'))return {totalUsers:3};
+    if(path.startsWith('/api/admin/users?'))return {users:[]};
+    throw Object.assign(new Error('Unavailable'),{status:503,code:'classroom_unavailable'});
+  }});
+  t.after(()=>controller.destroy());await controller.ready;await settle();
+  assert.doesNotMatch(root.innerHTML,/Заявки учителей/);
+  assert.doesNotMatch(root.innerHTML,/admin-message--error/);
 });

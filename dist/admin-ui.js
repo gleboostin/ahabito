@@ -130,9 +130,19 @@ function editorView(state) {
   </section>`;
 }
 
+/** Pending teacher sign-ups. Hidden when the classroom service is unavailable. */
+export function teacherRequestsView(state) {
+  const requests = state.teacherRequests;
+  if (!Array.isArray(requests)) return '';
+  const busy = state.teacherBusy ? 'disabled' : '';
+  return `<section class="admin-panel admin-teachers" aria-labelledby="admin-teachers-title"><div class="admin-panel-heading"><div><h2 id="admin-teachers-title">Заявки учителей</h2><p>${requests.length ? 'После подтверждения учитель сможет создавать классы.' : 'Новых заявок нет.'}</p></div></div>
+    ${requests.length ? `<ul class="admin-teacher-list">${requests.map(person => `<li class="admin-teacher"><div><strong>${esc(person.display_name || person.username)}</strong><span>@${esc(person.username)}${person.school ? ` · ${esc(person.school)}` : ''} · ${esc(date(person.requested_at))}</span></div><div class="admin-actions">${button('teacher-approve', 'Одобрить', `data-admin-teacher="${esc(person.username)}" ${busy}`, 'admin-button--primary')}${button('teacher-reject', 'Отклонить', `data-admin-teacher="${esc(person.username)}" ${busy}`)}</div></li>`).join('')}</ul>` : ''}
+  </section>`;
+}
+
 export function adminView(state) {
   if (state.access !== 'granted') return adminAccessView(state.access, state.error);
-  return `<section class="admin-page" aria-labelledby="admin-title"><header class="admin-heading"><div><span class="admin-eyebrow">Ahabito · управление</span><h1 id="admin-title">Панель администратора</h1><p>Аккаунты, учебный прогресс${state.enableLessonEditor ? ' и объяснения' : ''}.</p></div>${button('back', 'В аккаунт')}</header>${overviewView(state)}
+  return `<section class="admin-page" aria-labelledby="admin-title"><header class="admin-heading"><div><span class="admin-eyebrow">Ahabito · управление</span><h1 id="admin-title">Панель администратора</h1><p>Аккаунты, учебный прогресс${state.enableLessonEditor ? ' и объяснения' : ''}.</p></div>${button('back', 'В аккаунт')}</header>${overviewView(state)}${teacherRequestsView(state)}
     <nav class="admin-tabs" aria-label="Разделы управления">${button('tab-users', 'Аккаунты', `aria-current="${state.tab === 'users' ? 'page' : 'false'}"`)}${state.enableLessonEditor ? button('tab-lessons', 'Объяснения', `aria-current="${state.tab === 'lessons' ? 'page' : 'false'}"`) : ''}${button('tab-audit','История',`aria-current="${state.tab === 'audit' ? 'page' : 'false'}"`)}</nav>
     ${state.discardChanges ? `<div id="admin-discard-confirm" class="admin-confirm" role="alert"><h3>Есть несохранённые изменения</h3><p>Продолжить без сохранения введённых данных?</p><div class="admin-actions">${button('discard-changes','Выйти без сохранения')}${button('keep-changes','Продолжить редактирование','','admin-button--primary')}</div></div>` : ''}
     ${state.error ? `<p class="admin-message admin-message--error" role="alert">${esc(state.error)}</p>` : ''}${state.notice ? `<p class="admin-message" role="status">${esc(state.notice)}</p>` : ''}${state.tab === 'lessons' ? lessonsView(state) : state.tab === 'audit' ? auditView(state) : usersView(state)}

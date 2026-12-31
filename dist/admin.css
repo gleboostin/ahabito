@@ -143,3 +143,10 @@
   .admin-profile-fields { grid-template-columns: minmax(0,1fr); gap: 0; }
   .admin-audit-event { flex-direction: column; gap: 7px; }
 }
+
+/* Teacher sign-up requests */
+.admin-teacher-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.admin-teacher { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--line); }
+.admin-teacher:first-child { border-top: 0; padding-top: 0; }
+.admin-teacher > div:first-child { display: grid; gap: 2px; min-width: 0; }
+.admin-teacher span { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }

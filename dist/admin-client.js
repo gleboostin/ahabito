@@ -50,6 +50,7 @@ export function mountAdmin(root, { api, onNavigate = () => { globalThis.location
     lessons:[], lessonsQuery:'', lessonsLoading:false, editor:null, dirty:false, discardChanges:false,
     audit:[], auditLoading:false, auditPageIndex:0, auditCursors:[null], auditNextCursor:null,
     summaryRebuilding:false, summaryCancelling:false, summaryProcessed:0,
+    teacherRequests:null, teacherBusy:false,
   };
   function clearPassword(form = root.querySelector('[data-admin-form="reset-password"]')) {
     const input = form?.querySelector?.('input[name="password"]');
@@ -123,7 +124,30 @@ export function mountAdmin(root, { api, onNavigate = () => { globalThis.location
       const result = await requests.run('overview','/api/admin/overview');
       if (result.stale) return;
       state.overview = result.data; state.access = 'granted'; await loadUsers();
+      void loadTeacherRequests();
     } catch (error) { state.access = 'error'; fail(error,'Не удалось загрузить панель.'); }
+  }
+  // Teacher sign-ups wait here for a decision. Without the classroom service
+  // (for example on a host without it) the block stays hidden.
+  async function loadTeacherRequests() {
+    if (state.access !== 'granted') return;
+    try {
+      const result = await requests.run('teachers','/api/adaptive/classroom/classes');
+      if (result.stale || state.access !== 'granted') return;
+      captureDrafts();
+      state.teacherRequests = Array.isArray(result.data?.pendingTeachers) ? result.data.pendingTeachers : null; render();
+    } catch { if (!disposed && state.access === 'granted' && state.teacherRequests !== null) { captureDrafts(); state.teacherRequests = null; render(); } }
+  }
+  async function decideTeacher(username, approve) {
+    if (state.teacherBusy || state.saving || !username) return;
+    captureDrafts(); clearFeedback(); state.teacherBusy = true; render();
+    try {
+      await api('/api/adaptive/classroom/teacher', { method:'POST', body:{ username, action: approve ? 'grant' : 'revoke' } });
+      if (disposed) return;
+      state.teacherRequests = (state.teacherRequests || []).filter(person => person.username !== username);
+      state.notice = approve ? `Учитель @${username} подтверждён. Теперь он может создавать классы.` : `Заявка @${username} отклонена.`;
+    } catch (error) { if (!disposed) state.error = error?.message || 'Не удалось обработать заявку.'; }
+    finally { if (!disposed) { state.teacherBusy = false; render(); void loadTeacherRequests(); } }
   }
   async function rebuildSummaries() {
     if (state.saving || state.access !== 'granted' || state.sensitiveAction) return;
@@ -417,6 +441,7 @@ export function mountAdmin(root, { api, onNavigate = () => { globalThis.location
       summaryRun.cancelled = true; requests.cancel('summary-rebuild'); state.summaryCancelling = true; render(); return;
     }
     if (state.access !== 'granted' || state.saving) return;
+    if (action === 'teacher-approve' || action === 'teacher-reject') { void decideTeacher(target.dataset.adminTeacher, action === 'teacher-approve'); return; }
     if (action === 'rebuild-summaries') { void rebuildSummaries(); }
     else if (action === 'discard-changes') {
       const next = pendingTransition; pendingTransition = null; state.discardChanges = false; state.dirty = false; state.userDirty = false;

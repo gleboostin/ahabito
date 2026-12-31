@@ -7,7 +7,7 @@ import { recapQuestion, createRecap, beginRecap } from '../dist/recap.js';
 import { currentCourseStep, coursePlan } from '../dist/course.js';
 import { getLearningPlan, evaluateDiagnostic } from '../dist/learner.js';
 import { ASSESSMENT_LOADING_STAGES } from '../dist/onboarding-ui.js';
-import { initialLearnerState } from '../dist/account-fields.js';
+import { initialLearnerState, mergeGuestProgress } from '../dist/account-fields.js';
 
 // Exercise the real event controller with in-memory host adapters, without a browser.
 let instance = 0;
@@ -33,6 +33,8 @@ async function launch(raw, hash = '#today', writable = true, reducedMotion = tru
       accountUser={id:'new-registration',username:body.username.toLowerCase(),displayName:body.username,hasPassword:true,status:'active',role:'student'};
       // Like the server: a profile in the request creates the account's starting progress.
       if (body.grade !== undefined) { cloudState=readState(JSON.stringify(initialLearnerState(freshState,{name:body.username,grade:body.grade,birthDate:body.birthDate,goal:body.goal})),lessons); cloudRevision=1; }
+      // Guest lessons sent with the sign-up are merged in the same request.
+      if (body.importGuest) cloudState=readState(JSON.stringify(mergeGuestProgress(body.importGuest,cloudState)),lessons);
       return Response.json({user:accountUser,csrfToken:'t'.repeat(43),...(body.grade !== undefined ? {progress:{userId:accountUser.id,state:cloudState,revision:cloudRevision}} : {})}, {status:201});
     }
     if (path === '/api/auth/logout' && accountOptions.loginAccounts) {
@@ -197,7 +199,18 @@ async function launch(raw, hash = '#today', writable = true, reducedMotion = tru
     },
     querySelectorAll(selector) { return selector === '[data-nav-key]' || selector === '.pill-nav__item' ? navLinks : []; },
   };
+  // The sign-in screen wires its own listeners; this card keeps them so a test can submit its forms.
+  const authForm = mode => ({ dataset:{authForm:mode}, data:{}, setAttribute() {}, removeAttribute() {},
+    querySelector: query => query === 'fieldset' ? {disabled:false} : null, querySelectorAll: () => [] });
+  const authListeners = new Map();
+  const authCard = { forms:{login:authForm('login'), register:authForm('register')}, listeners:authListeners,
+    get ownerDocument() { return document; }, contains: () => true, querySelectorAll: () => [],
+    addEventListener(type, callback) { authListeners.set(type, callback); },
+    removeEventListener(type, callback) { if (authListeners.get(type) === callback) authListeners.delete(type); },
+    steps:{dataset:{step:'2'}},
+    querySelector(query) { if (query === '[data-auth-steps]') return authCard.steps; const mode = query.match(/^form\[data-auth-form="(login|register)"\]$/)?.[1]; return mode ? authCard.forms[mode] : null; } };
   const element = selector => {
+    if (selector === '[data-auth-screen]') return authCard;
     if (selector === '#onboarding-form') return elements.get(selector) ?? null;
     if (selector === '#bottom-nav-root') return navHost;
     if (selector === '#telegram-sdk') return telegramScript;
@@ -258,7 +271,7 @@ async function launch(raw, hash = '#today', writable = true, reducedMotion = tru
       },
       textContent: '', classList, focus() {}, scrollIntoView() {},
       insertAdjacentHTML(position, value) { assert.equal(position,'beforeend'); html += value; },
-      setAttribute() {}, addEventListener() {}, showModal() { this.open = true; }, close() { this.open = false; },
+      setAttribute() {}, removeAttribute() {}, toggleAttribute() {}, addEventListener() {}, removeEventListener() {}, showModal() { this.open = true; }, close() { this.open = false; },
       querySelector: element,
       ...(selector === '#main-content' ? {
         get ownerDocument() { return document; },
@@ -376,13 +389,24 @@ async function launch(raw, hash = '#today', writable = true, reducedMotion = tru
       assert.ok(button, `Expected a rendered tutor ${action} button`);
       await dispatchTutor('click', {target:button,preventDefault(){}});
     },
+    // Submits the last registration step of the sign-in screen with these answers.
     async submitRegistration(data) {
-      events.document.submit({target:{dataset:{authForm:'register'},data},preventDefault(){}});
+      const submit = authCard.listeners.get('submit');
+      assert.ok(submit, 'The sign-in screen must be open');
+      authCard.forms.register.data = data;
+      submit({target:authCard.forms.register,preventDefault(){},stopPropagation(){}});
+      for (let index = 0; index < 4; index++) await wait(0);
+    },
+    async submitSettings(data) {
+      events.document.submit({target:{id:'profile-settings-form',data},preventDefault(){}});
       await wait(0);
     },
     async submitLogin(username) {
-      events.document.submit({target:{dataset:{authForm:'login'},data:{username,password:'test-password-only'}},preventDefault(){}});
-      await wait(0);
+      const submit = authCard.listeners.get('submit');
+      assert.ok(submit, 'The sign-in screen must be open');
+      authCard.forms.login.data = {username,password:'test-password-only'};
+      submit({target:authCard.forms.login,preventDefault(){},stopPropagation(){}});
+      await wait(0); await wait(0);
     },
     async submitCredentials(data) {
       events.document.submit({target:{dataset:{authForm:'credentials'},data},preventDefault(){}});
@@ -580,12 +604,11 @@ test('first entry, reload, optional test, resume, results and profile change for
 
   await app.navigate('#profile');
   await app.click({ action:'edit-profile' });
-  await app.submit({ name:'Алия' });
-  await app.chooseAndContinue('grade','11');
-  await app.chooseAndContinue('goal','exams');
-  await app.chooseAndContinue('focus','both');
+  assert.equal(location.hash,'#settings');
+  assert.match(app.html(),/id="profile-settings-form"/);
+  assert.doesNotMatch(app.html(),/id="onboarding-form"/,'Settings is one form, not the first-run questionnaire');
   assert.equal(app.state().learner.profile.grade,9);
-  await app.submit({ country:'Кыргызстан' });
+  await app.submitSettings({ name:'Алия', grade:'11', goal:'exams', focus:'both', country:'Кыргызстан', birthDate:'' });
   assert.equal(app.state().learner.profile.grade,11);
   assert.equal(app.state().learner.assessment,null);
   assert.equal(app.state().learner.assessmentDraft,null);
@@ -1551,13 +1574,10 @@ test('editing a migrated profile without changing grade or subjects preserves it
   state.learner.assessment = {grade:8,answers:[null,null,null,null,null,null],completedAt:123456};
   const app = await launch(JSON.stringify(state),'#profile');
   await app.click({action:'edit-profile'});
-  await app.submit({name:'Алия'});
-  await app.chooseAndContinue('grade','8');
-  await app.chooseAndContinue('goal','improve');
-  await app.chooseAndContinue('focus','both');
   assert.match(app.html(),/name="country"/);
-  await app.submit({country:'Кыргызстан'});
+  await app.submitSettings({name:'Алия',grade:'8',goal:'improve',focus:'both',country:'Кыргызстан',birthDate:''});
   assert.equal(location.hash,'#account');
+  assert.equal(app.state().learner.profile.goal,'improve');
   assert.equal('minutes' in app.state().learner.profile,false);
   assert.equal(app.state().learner.assessment.completedAt,123456);
   assert.equal(app.state().learner.assessment.total,6);
@@ -1702,7 +1722,8 @@ test('Telegram launch metadata never signs in automatically, including when the 
     assert.equal(location.hash, '#auth');
     assert.match(app.html(), /name="username"/);
     assert.match(app.html(), /name="password"/);
-    assert.doesNotMatch(app.html(), /Google|Telegram|old-provider|name="email"|name="code"|google-password/);
+    // «Telegram» may appear only as an answer to «откуда ты о нас узнал».
+    assert.doesNotMatch(app.html().replace(/<select id="reg-source"[\s\S]*?<\/select>/, ''), /Google|Telegram|old-provider|name="email"|name="code"|google-password/);
     assert.deepEqual(app.accountRequests().map(request=>request.path), ['/api/auth/session','/api/content/guides']);
     assert.deepEqual(hostCalls, ['ready','expand','theme','back']);
     assert.equal(app.saved(), null, 'Opening a Telegram launch must not create or import guest progress');
@@ -1749,16 +1770,9 @@ test('legacy credential setup preserves the account, learning progress and guest
 
 const registration = (username, extra = {}) => ({username,password:'registration secret 123',grade:'9',birthDate:'2010-06-15',goal:'exams',source:'friends',...extra});
 
-test('registration asks for the whole profile on one screen and opens the knowledge test without extra requests', {timeout:5000}, async()=>{
+test('registration sends the whole profile in one request and opens the knowledge test', {timeout:5000}, async()=>{
   const app=await launch(null,'#auth');
   await app.click({action:'auth-mode',mode:'register'});
-  assert.match(app.html(),/novalidate/);
-  assert.match(app.html(),/name="birthDate"/);
-  assert.match(app.html(),/name="goal"/);
-  assert.match(app.html(),/Откуда ты о нас узнал/);
-  await app.submitRegistration({username:'Алия Петрова',password:'registration secret 123'});
-  assert.equal(location.hash,'#auth','An incomplete profile stays on the form');
-  assert.match(app.html(),/Выбери класс/);
   await app.submitRegistration(registration('Алия Петрова'));
   assert.equal(location.hash,'#assessment');
   assert.match(app.html(),/Мини-тест знаний/);
@@ -1771,35 +1785,27 @@ test('registration asks for the whole profile on one screen and opens the knowle
   assert.match(app.html(),/Вопрос 1 из ~12/);
 });
 
-test('registering with guest progress asks before transfer, then keeps the guest lessons and the registered profile', {timeout:5000}, async()=>{
+test('with «Перенести мои занятия» the guest lessons arrive with the sign-up and no transfer question follows', {timeout:5000}, async()=>{
   const guest=freeChoiceLearner(9);guest.learner.profile.name='Гостевой ученик';guest.xp=40;
   guest.progress[lessons[0].id]={completedAt:Date.now()-1000,dueAt:Date.now()+86400000,stage:1,reviewCount:0,lastAwardDate:''};
   const original=JSON.stringify(guest);
   const app=await launch(original,'#auth');
-  await app.click({action:'auth-mode',mode:'register'});
-  await app.submitRegistration(registration('Новый ученик'));
-  assert.equal(location.hash,'#onboarding');
-  assert.match(app.html(),/data-action="auth-setup-import"/);
-  assert.equal(app.accountRequests().filter(request=>request.method==='PUT').length,0);
-  assert.equal(app.saved(),original);
-  await app.click({action:'auth-setup-import'});
-  await app.waitForAccountSave();
+  await app.submitRegistration(registration('Новый ученик',{importGuest:'1'}));
+  assert.doesNotMatch(app.html(),/auth-setup-import|auth-setup-fresh/);
   assert.equal(app.cloudState().xp,40);
   assert.deepEqual(app.cloudState().progress,readState(original,lessons).progress);
   assert.equal(app.cloudState().learner.profile.name,'Новый ученик');
   assert.equal(app.cloudState().learner.profile.birthDate,'2010-06-15');
   assert.equal(location.hash,app.cloudState().learner.assessment ? '#today' : '#assessment');
-  assert.equal(app.saved(),original);
+  assert.equal(app.saved(),original,'The guest copy on this device stays untouched');
 });
 
-test('declining guest transfer keeps a fresh account, goes to the test and leaves the guest copy untouched', {timeout:5000}, async()=>{
+test('without the transfer box the account starts fresh and the guest copy stays untouched', {timeout:5000}, async()=>{
   const guest=freeChoiceLearner(9);guest.xp=75;
   const original=JSON.stringify(guest);
   const app=await launch(original,'#auth');
-  await app.click({action:'auth-mode',mode:'register'});
   await app.submitRegistration(registration('Новый ученик'));
-  assert.match(app.html(),/data-action="auth-setup-fresh"/);
-  await app.click({action:'auth-setup-fresh'});
+  assert.doesNotMatch(app.html(),/auth-setup-import|auth-setup-fresh/);
   assert.equal(location.hash,'#assessment');
   assert.equal(app.accountCache().state.xp,0);
   assert.equal(app.accountCache().state.learner.profile.name,'Новый ученик');
@@ -1810,41 +1816,41 @@ test('a guest test for another grade is not carried into the registered profile'
   const guest=freeChoiceLearner(7);guest.xp=25;
   const original=JSON.stringify(guest);
   const app=await launch(original,'#auth');
-  await app.click({action:'auth-mode',mode:'register'});
-  await app.submitRegistration(registration('Новый ученик'));
-  await app.click({action:'auth-setup-import'});
-  await app.waitForAccountSave();
+  await app.submitRegistration(registration('Новый ученик',{importGuest:'1'}));
   assert.equal(app.cloudState().xp,25);
   assert.equal(app.cloudState().learner.profile.grade,9);
   assert.equal(app.cloudState().learner.assessment,null);
   assert.equal(location.hash,'#assessment');
 });
 
-test('account profile settings save and clear an optional birthday without restarting registration', async()=>{
+test('account profile settings save and clear an optional birthday on one form', async()=>{
   const user={id:'birthday-settings',username:'aliya',displayName:'Алия',hasPassword:true,status:'active',role:'student'};
   const initial=freeChoiceLearner(8);
   initial.learner.profile.birthDate='2010-05-20';
   initial.learner.setup={...initial.learner.profile,flowVersion:3,step:0,accountSetup:true,birthDatePending:false};
   let app=await launch(null,'#settings',true,true,null,user,{state:initial});
-  assert.match(app.html(),/profile-birth-date/);
+  assert.match(app.html(),/id="settings-birthDate"[^>]*value="2010-05-20"/);
   assert.match(app.html(),/необязательно/);
-  await app.submit({name:'Алия',birthDate:'2010-06-15'});
-  await app.chooseAndContinue('grade',8);
-  await app.chooseAndContinue('goal','understand');
-  await app.chooseAndContinue('focus','both');
-  await app.submit({country:'Кыргызстан'});
+  await app.submitSettings({name:'Алия',grade:'8',goal:'understand',focus:'both',country:'Кыргызстан',birthDate:'2010-06-15'});
   assert.equal(location.hash,'#account');
   assert.equal(app.accountCache().state.learner.profile.birthDate,'2010-06-15');
   await app.waitForAccountSave();
   app=await launch(null,'#account',true,true,null,user,{state:app.cloudState()});
   await app.click({action:'edit-profile'});
   assert.match(app.html(),/value="2010-06-15"/);
-  await app.submit({name:'Алия',birthDate:''});
-  await app.chooseAndContinue('grade',8);
-  await app.chooseAndContinue('goal','understand');
-  await app.chooseAndContinue('focus','both');
-  await app.submit({country:'Кыргызстан'});
+  await app.submitSettings({name:'Алия',grade:'8',goal:'understand',focus:'both',country:'Кыргызстан',birthDate:''});
   assert.equal(location.hash,'#account');
   assert.equal(app.accountCache().state.learner.profile.birthDate,undefined);
   assert.equal(app.accountCache().state.learner.onboarded,true);
+});
+
+test('settings explain a wrong answer under its field and keep the profile unchanged', async()=>{
+  const user={id:'settings-errors',username:'aliya',displayName:'Алия',hasPassword:true,status:'active',role:'student'};
+  const app=await launch(null,'#settings',true,true,null,user,{state:freeChoiceLearner(8)});
+  await app.submitSettings({name:'  ',grade:'8',goal:'understand',focus:'both',country:'',birthDate:''});
+  assert.equal(location.hash,'#settings');
+  assert.match(app.html(),/id="settings-name-error">Укажи имя или никнейм\./);
+  await app.submitSettings({name:'Алия',grade:'8',goal:'understand',focus:'both',country:'',birthDate:'2024-01-01'});
+  assert.match(app.html(),/id="settings-birthDate-error">/);
+  assert.equal(app.accountCache().state.learner.profile.grade,8);
 });

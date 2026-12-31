@@ -162,6 +162,8 @@ export function readLearner(raw, fallbackGrade = 7) {
     }
     learner.profile = readProfile(input.profile);
     learner.onboarded = input.onboarded === true && learner.profile !== null;
+    // «Пройти позже» on the knowledge test is remembered with the account.
+    if (Number.isSafeInteger(input.assessmentDeferredAt) && input.assessmentDeferredAt > 0) learner.assessmentDeferredAt = input.assessmentDeferredAt;
     const matchesProfile = grade => !learner.profile || grade === learner.profile.grade;
     if (input.assessment && matchesProfile(input.assessment.grade)
       && Number.isFinite(input.assessment.completedAt) && input.assessment.completedAt > 0) {

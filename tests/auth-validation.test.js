@@ -40,3 +40,9 @@ test('steps check only their own fields and errors map back to their step', () =
   assert.equal(stepOfField('teacher', 'username'), 0);
   assert.equal(firstErrorField('student', { source: 'x', username: 'y' }), 'username');
 });
+
+test('teacher names and schools keep signs such as «№» as typed', async () => {
+  const { cleanSchool, cleanDisplayName } = await import('../dist/auth-validation.js');
+  assert.equal(cleanSchool('  Школа   № 7 '), 'Школа № 7');
+  assert.equal(cleanDisplayName('Анна\u0000Петровна'), 'Анна Петровна');
+});
