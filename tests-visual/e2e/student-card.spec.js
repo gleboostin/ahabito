@@ -86,8 +86,8 @@ test('a classmate card opens from the chat and the rating, without the personal 
 
   // Phone widths, in the dark theme: the card fits without sideways scroll.
   await bob.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-  const background = await bob.locator('.student-card__panel').evaluate(panel => getComputedStyle(panel).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
-  expect(Math.max(...background)).toBeLessThan(80);
+  // The theme fades in, so wait for the dark surface rather than reading it once.
+  await expect.poll(() => bob.locator('.student-card__panel').evaluate(panel => Math.max(...getComputedStyle(panel).backgroundColor.match(/\d+/g).slice(0, 3).map(Number)))).toBeLessThan(80);
   for (const width of [320, 375]) {
     await bob.setViewportSize({ width, height: 700 });
     await fits(bob, width);
