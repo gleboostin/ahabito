@@ -5,7 +5,8 @@ import { HttpError } from './http.js';
 const routes = [
   ['guides', /^\/api\/content\/guides$/, ['GET'], 'public', 0],
   ['session', /^\/api\/auth\/session$/, ['GET'], 'public', 0],
-  ['register', /^\/api\/auth\/username\/register$/, ['POST'], 'public', 20000],
+  ['username-available', /^\/api\/auth\/username\/available$/, ['GET'], 'public', 0],
+  ['register', /^\/api\/auth\/username\/register$/, ['POST'], 'public', 1024 * 1024],
   ['login', /^\/api\/auth\/username\/login$/, ['POST'], 'public', 20000],
   ['logout', /^\/api\/auth\/logout$/, ['POST'], 'optional', 20000],
   ['progress', /^\/api\/account\/progress$/, ['GET', 'PUT'], 'account', 1024 * 1024],

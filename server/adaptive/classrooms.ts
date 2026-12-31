@@ -83,7 +83,7 @@ export function classroomApi(db:DatabaseSync, route:string, method:string, url:U
     }
     return {isTeacher:teacher(db,user),isAdmin:user.role==='admin',
       teacherRequest:get<{status:string}>(db,'SELECT status FROM teacher_access_requests WHERE user_id=?',user.id)?.status ?? null,
-      pendingTeachers:user.role==='admin' ? all(db,`SELECT u.username,u.display_name,r.requested_at FROM teacher_access_requests r
+      pendingTeachers:user.role==='admin' ? all(db,`SELECT u.username,u.display_name,r.school,r.requested_at FROM teacher_access_requests r
         JOIN users u ON u.id=r.user_id WHERE r.status='pending' AND u.status='active' ORDER BY r.requested_at LIMIT 100`) : [],
       owned:teacher(db,user) ? all(db,'SELECT id,title,grade,created_at FROM classrooms WHERE teacher_id=? ORDER BY created_at DESC',user.id) : [],
       joined:all(db,`SELECT c.id,c.title,c.grade,m.status FROM classroom_members m JOIN classrooms c ON c.id=m.classroom_id

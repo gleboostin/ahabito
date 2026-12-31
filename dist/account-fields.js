@@ -20,7 +20,8 @@ export function profileFieldErrors({ grade, birthDate, goal, source } = {}, now 
   if (!GRADES.includes(Number(grade))) errors.grade = 'Выбери класс.';
   if (!validBirthDate(birthDate, now)) errors.birthDate = 'Укажи дату рождения.';
   else {
-    const age = now.getFullYear() - Number(birthDate.slice(0, 4));
+    const [year, month, date] = birthDate.split('-').map(Number);
+    const age = now.getFullYear() - year - ((now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < date)) ? 1 : 0);
     if (age < 8 || age > 100) errors.birthDate = 'Проверь дату рождения.';
   }
   if (!GOALS.some(item => item.id === goal)) errors.goal = 'Выбери цель.';
@@ -40,4 +41,14 @@ export function initialLearnerState(freshState, { name, grade, birthDate, goal }
     assessment: null, assessmentDraft: null,
   };
   return state;
+}
+
+/** Guest lessons, XP and activity move into a new account; the profile given
+ * at registration stays. A guest test result is kept only for the same grade. */
+export function mergeGuestProgress(guestState, accountState) {
+  const learner = accountState?.learner || {}, grade = learner.profile?.grade;
+  const guestResult = guestState?.learner?.assessment;
+  return { ...guestState, grade: grade ?? guestState?.grade,
+    learner: { ...learner, assessment: guestResult && guestResult.grade === grade ? guestResult : learner.assessment ?? null,
+      assessmentDraft: guestState?.learner?.assessmentDraft?.grade === grade ? guestState.learner.assessmentDraft : null } };
 }

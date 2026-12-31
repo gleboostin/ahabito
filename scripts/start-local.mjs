@@ -8,6 +8,9 @@ import { ensureAdminAccount } from '../server/admin-bootstrap.js';
 
 const port = Number(process.env.PORT || 4173);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be between 1 and 65535');
+// HOST=0.0.0.0 opens the dev server to the local network. Plain http then
+// needs DEV_INSECURE_COOKIES=1, because `__Host-` cookies require HTTPS.
+const host = process.env.HOST || '127.0.0.1';
 const directory = resolve('build');
 const settings = { ...process.env,
   DATABASE_PATH: process.env.DATABASE_PATH || resolve('tmp/ahabito.sqlite'),
@@ -17,7 +20,10 @@ await prepareProductionData(settings, { publicDirectory: directory });
 const env = await createRailwayEnvironment(settings, { publicDirectory: directory });
 try { await ensureAdminAccount(env); } catch { console.log('admin_bootstrap: failed'); }
 const server = createStaticServer({ directory, production: false, env, api: handleApi, webhook: createWebhookHandler() });
-server.listen(port, '127.0.0.1', () => console.log(`Local: http://127.0.0.1:${port}`));
+server.listen(port, host, () => {
+  console.log(`Local: http://127.0.0.1:${port}`);
+  if (host !== '127.0.0.1' && env.DEV_INSECURE_COOKIES !== '1') console.log('Note: sign-in over plain http on the network needs DEV_INSECURE_COOKIES=1');
+});
 for (const signal of ['SIGINT','SIGTERM']) process.once(signal, () => server.close(() => {
   env.ACCOUNTS_DB.close();
   process.exit(0);

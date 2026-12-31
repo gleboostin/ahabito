@@ -3,12 +3,30 @@ import { randomToken, sha256, equal } from './crypto.js';
 
 export const SESSION_COOKIE = '__Host-ahabito_session';
 export const CSRF_COOKIE = '__Host-ahabito_csrf';
+// `__Host-` cookies need HTTPS. Local testing from a phone over plain http on
+// the LAN may opt out with DEV_INSECURE_COOKIES=1; production never does.
+export const insecureCookies = env => env?.DEV_INSECURE_COOKIES === '1' && env.NODE_ENV !== 'production' && !env.RAILWAY_ENVIRONMENT;
+export const sessionCookie = env => insecureCookies(env) ? 'ahabito_session' : SESSION_COOKIE;
+export const csrfCookie = env => insecureCookies(env) ? 'ahabito_csrf' : CSRF_COOKIE;
+const authCookie = (env, name, value, maxAge, sameSite = 'Lax') => setCookie(name, value, maxAge, sameSite, { secure: !insecureCookies(env) });
+// Session replies carry the teacher approval state. Databases migrated before
+// classrooms existed simply report no teacher state.
+async function withTeacherState(db, row) {
+  if (!row) return row;
+  try {
+    const state = await db.prepare(`SELECT (SELECT status FROM teacher_access_requests WHERE user_id=?) AS teacher_request,
+      EXISTS(SELECT 1 FROM classroom_teachers WHERE user_id=?) AS classroom_teacher`).bind(row.id, row.id).first();
+    return { ...row, ...state };
+  } catch { return row; }
+}
+const teacherStatus = row => row.classroom_teacher ? 'approved' : row.teacher_request || null;
 export const GOOGLE_PENDING_COOKIE = '__Host-ahabito_google_pending';
 const REGISTRATION_COOKIE = '__Host-ahabito_registration';
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 export const dto = row => row ? ({ id: row.id, displayName: row.display_name, email: row.email || null,
   telegramUsername: row.telegram_username || null, username: row.username || null,
-  hasPassword: !!row.password_hash, role: row.role, status: row.status, accountType: row.registration_type || 'student' }) : null;
+  hasPassword: !!row.password_hash, role: row.role, status: row.status, accountType: row.registration_type || 'student',
+  teacherStatus: teacherStatus(row) }) : null;
 export const passwordAuthEnabled = env => env.PASSWORD_AUTH_ENABLED === 'true';
 export function requirePasswordAuth(env) {
   if (!passwordAuthEnabled(env)) throw new HttpError(503,'passwords_unavailable','Вход по паролю пока недоступен. Продолжите без аккаунта или попробуйте позже.');
@@ -21,10 +39,10 @@ export function appOrigin(request, env) {
   try { return new URL(env.APP_ORIGIN || request.url).origin; } catch { throw new HttpError(503, 'configuration_error'); }
 }
 export async function getSession(request, env, now) {
-  const token = cookie(request, SESSION_COOKIE);
+  const token = cookie(request, sessionCookie(env));
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const hash = await sha256(token);
-  const row = await env.ACCOUNTS_DB.prepare('SELECT u.*, s.csrf_hash, s.token_hash FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.status=?').bind(hash, now, 'active').first();
+  const row = await withTeacherState(env.ACCOUNTS_DB, await env.ACCOUNTS_DB.prepare('SELECT u.*, s.csrf_hash, s.token_hash FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.status=?').bind(hash, now, 'active').first());
   if (!row) return null;
   if (now - row.last_seen_at > 5 * 60 * 1000) await env.ACCOUNTS_DB.prepare('UPDATE users SET last_seen_at=? WHERE id=?').bind(now, row.id).run();
   return row;
@@ -37,12 +55,12 @@ export async function progressFor(env, userId) {
 }
 export async function sessionInfo(request, env, now) {
   const user = await getSession(request, env, now);
-  let csrfToken = cookie(request, CSRF_COOKIE);
+  let csrfToken = cookie(request, csrfCookie(env));
   if (!/^[A-Za-z0-9_-]{43}$/.test(csrfToken) || (user && !equal(await sha256(csrfToken), user.csrf_hash))) {
     csrfToken = randomToken();
     if (user) await env.ACCOUNTS_DB.prepare('UPDATE sessions SET csrf_hash=? WHERE token_hash=?').bind(await sha256(csrfToken), user.token_hash).run();
   }
-  return appendCookies(json({ user: dto(user), csrfToken, providers: providers(env), googlePending: null, ...(user ? { progress: await progressFor(env, user.id) } : {}) }), [setCookie(CSRF_COOKIE, csrfToken, SESSION_SECONDS, 'Strict')]);
+  return appendCookies(json({ user: dto(user), csrfToken, providers: providers(env), googlePending: null, ...(user ? { progress: await progressFor(env, user.id) } : {}) }), [authCookie(env, csrfCookie(env), csrfToken, SESSION_SECONDS, 'Strict')]);
 }
 export async function googlePending(request, env, now) {
   const token = cookie(request, GOOGLE_PENDING_COOKIE);
@@ -57,7 +75,7 @@ export async function checkMutation(request, env, user, {allowMissingOrigin = fa
   const site = request.headers.get('sec-fetch-site');
   if (!allowed || site === 'cross-site' || (allowMissingOrigin && site === 'same-site')) throw new HttpError(403, 'origin_rejected');
   const header = request.headers.get('x-csrf-token') || '';
-  const stored = cookie(request, CSRF_COOKIE);
+  const stored = cookie(request, csrfCookie(env));
   if (!/^[A-Za-z0-9_-]{43}$/.test(header) || !equal(header, stored) || (user && !equal(await sha256(header), user.csrf_hash))) throw new HttpError(403, 'csrf_rejected');
 }
 export async function signIn(user, env, now, response = null, {expectedPasswordHash, responseStatus = 200} = {}) {
@@ -76,8 +94,8 @@ export async function signIn(user, env, now, response = null, {expectedPasswordH
     if(current?.status==='blocked')throw new HttpError(403,'account_blocked');
     throw new HttpError(401,'credentials_changed','Данные входа изменились. Войдите ещё раз.');
   }
-  user=await env.ACCOUNTS_DB.prepare('SELECT * FROM users WHERE id=?').bind(user.id).first();
-  return appendCookies(response || json({ user: dto(user), csrfToken, progress: await progressFor(env, user.id) }, responseStatus), [setCookie(SESSION_COOKIE, token, SESSION_SECONDS), setCookie(CSRF_COOKIE, csrfToken, SESSION_SECONDS, 'Strict')]);
+  user=await withTeacherState(env.ACCOUNTS_DB, await env.ACCOUNTS_DB.prepare('SELECT * FROM users WHERE id=?').bind(user.id).first());
+  return appendCookies(response || json({ user: dto(user), csrfToken, progress: await progressFor(env, user.id) }, responseStatus), [authCookie(env, sessionCookie(env), token, SESSION_SECONDS), authCookie(env, csrfCookie(env), csrfToken, SESSION_SECONDS, 'Strict')]);
 }
 export async function rateLimit(env, key, limit, windowMs, now) {
   const hash = await sha256(key);
@@ -88,6 +106,30 @@ export async function rateLimit(env, key, limit, windowMs, now) {
   if (crypto.getRandomValues(new Uint8Array(1))[0] === 0) await env.ACCOUNTS_DB.prepare('DELETE FROM rate_limits WHERE expires_at<?').bind(now).run();
 }
 export function clientIp(request) { return request.headers.get('cf-connecting-ip') || 'local'; }
+const LOGIN_FAILURE_WINDOW = 15 * 60 * 1000, FREE_LOGIN_FAILURES = 4, MAX_LOGIN_DELAY = 15 * 60 * 1000;
+/** Wait required after `count` failures from one address for one account. */
+export const loginDelayMs = count => count <= FREE_LOGIN_FAILURES ? 0 : Math.min(MAX_LOGIN_DELAY, 1000 * 2 ** (count - FREE_LOGIN_FAILURES));
+/** Progressive delay keyed by (account, address). The owner signing in from
+ * another address is never slowed by someone else's wrong guesses. */
+export async function loginThrottle(request, env, accountKey, now) {
+  const db = env.ACCOUNTS_DB, key = await sha256(`login:${accountKey}:${clientIp(request)}`);
+  let row;
+  try { row = await db.prepare('SELECT count,last_failed_at FROM login_failures WHERE key=? AND expires_at>?').bind(key, now).first(); }
+  catch (error) {
+    // A database not yet migrated to 0030 keeps the shared address and account limits.
+    if (/no such table/i.test(String(error?.message))) return { failed: async () => {}, succeeded: async () => {} };
+    throw error;
+  }
+  const wait = row ? row.last_failed_at + loginDelayMs(row.count) - now : 0;
+  if (wait > 0) throw Object.assign(new HttpError(429, 'rate_limited', 'Слишком много попыток. Подожди немного и попробуй снова.'), { retryAfter: Math.ceil(wait / 1000) });
+  if (crypto.getRandomValues(new Uint8Array(1))[0] === 0) await db.prepare('DELETE FROM login_failures WHERE expires_at<?').bind(now).run();
+  return {
+    failed: () => db.prepare(`INSERT INTO login_failures(key,count,last_failed_at,expires_at) VALUES(?,1,?,?)
+      ON CONFLICT(key) DO UPDATE SET count=CASE WHEN login_failures.expires_at>excluded.last_failed_at THEN login_failures.count+1 ELSE 1 END,
+      last_failed_at=excluded.last_failed_at,expires_at=excluded.expires_at`).bind(key, now, now + LOGIN_FAILURE_WINDOW).run(),
+    succeeded: () => db.prepare('DELETE FROM login_failures WHERE key=?').bind(key).run(),
+  };
+}
 export async function authLimit(request, env, action, accountKey, now, limit = 12) {
   await rateLimit(env, `${action}:ip:${clientIp(request)}`, limit * 3, 15 * 60 * 1000, now);
   if (accountKey) await rateLimit(env, `${action}:account:${accountKey}`, limit, 15 * 60 * 1000, now);
@@ -114,7 +156,7 @@ export async function logout(request, env, {user: session}) {
   if(pending)await env.ACCOUNTS_DB.prepare('DELETE FROM google_logins WHERE token_hash=?').bind(await sha256(pending)).run();
   if(registration)await env.ACCOUNTS_DB.prepare('DELETE FROM email_registrations WHERE token_hash=?').bind(await sha256(registration)).run();
   if(oauth)await env.ACCOUNTS_DB.prepare('DELETE FROM oauth_states WHERE binding_hash=?').bind(await sha256(oauth)).run();
-  return appendCookies(json({ok: true}), [setCookie(SESSION_COOKIE, '', 0), setCookie(CSRF_COOKIE, '', 0, 'Strict'),setCookie(GOOGLE_PENDING_COOKIE,'',0),setCookie(REGISTRATION_COOKIE,'',0),setCookie('__Host-ahabito_oauth','',0)]);
+  return appendCookies(json({ok: true, clearLocalData: true}), [authCookie(env, sessionCookie(env), '', 0), authCookie(env, csrfCookie(env), '', 0, 'Strict'),setCookie(GOOGLE_PENDING_COOKIE,'',0),setCookie(REGISTRATION_COOKIE,'',0),setCookie('__Host-ahabito_oauth','',0)]);
 }
 export async function identityUser(env, provider, subject, profile, now) {
   let user = await env.ACCOUNTS_DB.prepare('SELECT u.* FROM users u JOIN identities i ON i.user_id=u.id WHERE i.provider=? AND i.subject=?').bind(provider, subject).first();

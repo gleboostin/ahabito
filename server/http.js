@@ -56,8 +56,8 @@ export function cookie(request, name) {
   return value ? value.slice(name.length + 1) : '';
 }
 
-export function setCookie(name, value, maxAge, sameSite = 'Lax') {
-  return `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=${sameSite}; Max-Age=${maxAge}`;
+export function setCookie(name, value, maxAge, sameSite = 'Lax', { secure = true } = {}) {
+  return `${name}=${value}; Path=/; HttpOnly;${secure ? ' Secure;' : ''} SameSite=${sameSite}; Max-Age=${maxAge}`;
 }
 
 export function appendCookies(response, values) {

@@ -1,6 +1,6 @@
 import { HttpError, json, readJson } from './http.js';
 import { sessionInfo, getSession, checkMutation, logout, rateLimit } from './auth.js';
-import { usernameAuth, accountCredentials } from './username-auth.js';
+import { usernameAuth, usernameAvailable, accountCredentials } from './username-auth.js';
 import { accountProgress } from './progress.js';
 import { handleAdmin, publicGuides } from './admin.js';
 import { requestPolicy, authorizeRequest } from './request-policy.js';
@@ -12,6 +12,7 @@ async function dispatch(request, env, policy, {now, fetchImpl, bodyTimeoutMs}) {
   if (!env.ACCOUNTS_DB) throw new HttpError(503,'accounts_unavailable');
   const time=now();
   if (policy.id==='session') return sessionInfo(request,env,time);
+  if (policy.id==='username-available') return usernameAvailable(request,env,{url:new URL(request.url),now:time});
   const user=await getSession(request,env,time);
   authorizeRequest(policy,user);
   const adaptive=policy.id.startsWith('adaptive-');
@@ -52,8 +53,10 @@ export function createApiHandler({now=Date.now,fetchImpl=globalThis.fetch,logger
       if (!policy.methods.includes(request.method)) throw new HttpError(405,'method_not_allowed');
       response=await dispatch(request,env,policy,{now,fetchImpl,bodyTimeoutMs});
     } catch(error) {
-      if (error instanceof HttpError) response=json({error:error.code,message:error.message},error.status,{
-        ...(error.status===429?{'Retry-After':'60'}:{}),
+      if (error instanceof HttpError) response=json({error:error.code,message:error.message,
+        ...(error.details&&typeof error.details==='object'?{fields:error.details}:{}),
+        ...(error.retryAfter?{retryAfter:error.retryAfter}:{})},error.status,{
+        ...(error.status===429?{'Retry-After':String(error.retryAfter||60)}:{}),
         ...(error.status===405&&policy?{Allow:policy.methods.join(', ')}:{}),
       });
       else {

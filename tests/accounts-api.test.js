@@ -130,21 +130,25 @@ test('nickname uniqueness is case-insensitive, database-enforced and safe agains
   assert.equal((await second.boot()).data.user,null);f.db.close();
 });
 
-test('nickname login accepts any letter case, rejects wrong passwords and applies persistent attempt limits',async()=>{
+test('nickname login accepts any letter case, rejects wrong passwords and delays guessing per account and address',async()=>{
   const f=fixture(),registered=f.browser();await register(f,registered,'Case_User');const b=f.browser();await b.boot();
   assert.equal((await b.call('/api/auth/username/login','POST',{username:'CASE_USER',password:PASSWORD})).status,200);
   await b.call('/api/auth/logout','POST',{});await b.boot();
   const calls=f.upstream.length;
   assert.equal((await b.call('/api/auth/username/login','POST',{username:'unknown_name',password:PASSWORD})).status,401);assert.equal(f.upstream.length,calls+1);
-  for(let i=0;i<11;i++)assert.equal((await b.call('/api/auth/username/login','POST',{username:'case_user',password:'wrong but sufficiently long'})).status,401);
+  for(let i=0;i<5;i++)assert.equal((await b.call('/api/auth/username/login','POST',{username:'case_user',password:'wrong but sufficiently long'})).status,401);
   const limited=await b.call('/api/auth/username/login','POST',{username:'CASE_USER',password:PASSWORD});assert.equal(limited.status,429);assert.equal(limited.data.error,'rate_limited');
-  assert.equal((await b.boot()).data.user,null);f.advance(15*60000);assert.equal((await b.call('/api/auth/username/login','POST',{username:'case_user',password:PASSWORD})).status,200);f.db.close();
+  assert.ok(limited.data.retryAfter>0);assert.equal((await b.boot()).data.user,null);
+  // The owner on another address is not slowed by someone else's guesses.
+  const owner=f.browser();await owner.boot();
+  assert.equal((await owner.call('/api/auth/username/login','POST',{username:'case_user',password:PASSWORD},{'cf-connecting-ip':'203.0.113.9'})).status,200);
+  f.advance(3000);assert.equal((await b.call('/api/auth/username/login','POST',{username:'case_user',password:PASSWORD})).status,200);f.db.close();
 });
 
 test('nickname registration limits apply to an existing normalized name without changing its owner',async()=>{
   const f=fixture(),b=f.browser();await register(f,b,'reserved');
-  for(let i=0;i<4;i++)assert.equal((await register(f,b,'RESERVED')).status,409);
-  assert.equal((await register(f,b,'reserved')).status,429);assert.equal((await f.db.prepare('SELECT COUNT(*) AS n FROM users').first()).n,1);f.db.close();
+  for(let i=0;i<4;i++)assert.equal((await register(f,f.browser(),'RESERVED')).status,409);
+  assert.equal((await register(f,f.browser(),'reserved')).status,429);assert.equal((await f.db.prepare('SELECT COUNT(*) AS n FROM users').first()).n,1);f.db.close();
 });
 
 test('retired email, Google and Telegram routes cannot authenticate or call any provider',async()=>{
