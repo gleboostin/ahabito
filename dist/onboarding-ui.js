@@ -17,7 +17,9 @@ function privacy(storageWorking) {
 }
 export function onboardingView(learner, editing = false, storageWorking = true) {
   const s = learner.setup;
-  const step = Math.min(editing ? 4 : 5, s.step);
+  // Subjects are chosen only in #settings; a saved step 3 moves on.
+  const raw = Math.min(editing ? 4 : 5, s.step), step = !editing && raw === 3 ? 4 : raw;
+  const position = editing || step < 3 ? step : step - 1;
   const accountSetup = s.accountSetup === true && !editing;
   const birthday = accountSetup && s.birthDatePending;
   const titles = ['Как тебя называть?', 'Выбери свой класс', 'Какая у тебя цель?', 'Что хочешь изучать?', 'Где ты учишься?', 'Пройдём небольшой тест?'];
@@ -44,9 +46,9 @@ export function onboardingView(learner, editing = false, storageWorking = true) 
     const valid = step === 1 ? [7,8,9,10,11].includes(s.grade) : step === 2 ? GOALS.some(g=>g.id===s.goal) : FOCUSES.some(f=>f.id===s.focus);
     content += `<div class="quiz-actions"><button type="button" class="button button-primary" data-action="setup-next" data-setup-step="${step}" ${valid ? '' : 'disabled'}>Продолжить ${icon('arrow')}</button></div>`;
   }
-  const progressStep = birthday ? 2 : accountSetup ? Math.min(step+2,6) : Math.min(step+1,5);
+  const progressStep = birthday ? 2 : accountSetup ? Math.min(position+2,editing ? 6 : 5) : Math.min(position+1,editing ? 5 : 4);
   const canBack = !birthday && step > 0;
-  return `<div class="account-auth-page registration-quiz setup-quiz">${authBackdrop()}<main class="account-auth-main quiz-main" id="main-content" tabindex="-1"><section class="account-auth-card registration-card">${authBrand()}<div class="registration-toolbar">${canBack ? '<button type="button" class="icon-button" data-action="setup-back" aria-label="Предыдущий вопрос">'+icon('back')+'</button>' : '<span></span>'}${editing ? '<a class="text-link" href="#account">Закрыть '+icon('close')+'</a>' : '<span class="registration-caption">'+(accountSetup ? 'Регистрация' : 'Учебный профиль')+'</span>'}</div>${registrationProgress(progressStep,accountSetup ? 6 : 5)}<section class="quiz-stage" aria-labelledby="quiz-title"><h1 id="quiz-title">${birthday ? 'Когда у тебя день рождения?' : titles[step]}</h1>${birthday ? '<p class="quiz-lead">Дата останется в твоём профиле.</p>' : leads[step] ? `<p class="quiz-lead">${esc(leads[step])}</p>` : ''}${content}</section>${!storageWorking ? `<div class="quiz-privacy">${privacy(storageWorking)}</div>` : ''}</section>${legalLinks()}</main></div>`;
+  return `<div class="account-auth-page registration-quiz setup-quiz">${authBackdrop()}<main class="account-auth-main quiz-main" id="main-content" tabindex="-1"><section class="account-auth-card registration-card">${authBrand()}<div class="registration-toolbar">${canBack ? '<button type="button" class="icon-button" data-action="setup-back" aria-label="Предыдущий вопрос">'+icon('back')+'</button>' : '<span></span>'}${editing ? '<a class="text-link" href="#account">Закрыть '+icon('close')+'</a>' : '<span class="registration-caption">'+(accountSetup ? 'Регистрация' : 'Учебный профиль')+'</span>'}</div>${registrationProgress(progressStep,editing ? (accountSetup ? 6 : 5) : (accountSetup ? 5 : 4))}<section class="quiz-stage" aria-labelledby="quiz-title"><h1 id="quiz-title">${birthday ? 'Когда у тебя день рождения?' : titles[step]}</h1>${birthday ? '<p class="quiz-lead">Дата останется в твоём профиле.</p>' : leads[step] ? `<p class="quiz-lead">${esc(leads[step])}</p>` : ''}${content}</section>${!storageWorking ? `<div class="quiz-privacy">${privacy(storageWorking)}</div>` : ''}</section>${legalLinks()}</main></div>`;
 }
 
 export const ASSESSMENT_LOADING_STAGES = [

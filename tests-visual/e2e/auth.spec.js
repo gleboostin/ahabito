@@ -63,6 +63,8 @@ test('a learner registers in three steps, postpones the test, signs out and back
   await fillCredentials(page, nickname);
   await expect(card(page).locator('[data-auth-step-number]')).toHaveText('2');
   await finishStudent(page);
+  // Subjects are not a sign-up question; they live in #settings.
+  await expect(card(page)).not.toContainText(/Что (хочешь )?изучать|Алгебра и геометрия/);
   await card(page).getByRole('button', { name: 'Зарегистрироваться' }).click();
 
   await expect(page).toHaveURL(/#assessment$/);
@@ -152,4 +154,25 @@ test('guest lessons move into the new account with «Перенести мои �
   expect(account.state.learner.profile.grade).toBe(8);
   // No second «перенести занятия?» question after the sign-up.
   await expect(page.locator('[data-action="auth-setup-import"]')).toHaveCount(0);
+});
+
+test('a guest profile asks class and goal, then the school — never which subjects', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/#auth');
+  await card(page).locator('[data-action="auth-guest"]').click();
+  await expect(page).toHaveURL(/#onboarding$/);
+  await page.locator('#quiz-input').fill('Гость');
+  await page.locator('#quiz-input').press('Enter');
+  await page.locator('[data-setup-field="grade"][data-setup-value="8"]').click();
+  await page.locator('[data-action="setup-next"]').click();
+  await page.locator('[data-setup-field="goal"]').first().click();
+  await page.locator('[data-action="setup-next"]').click();
+  await expect(page.locator('#quiz-title')).toHaveText('Где ты учишься?');
+  await expect(page.locator('[data-setup-field="focus"]')).toHaveCount(0);
+  await expect(page.locator('[role="progressbar"]').first()).toHaveAttribute('aria-valuemax', '4');
+  // Back goes to the goal, not to a hidden subject step.
+  await page.locator('[data-action="setup-back"]').click();
+  await expect(page.locator('#quiz-title')).toHaveText('Какая у тебя цель?');
+  expect(errors).toEqual([]);
 });

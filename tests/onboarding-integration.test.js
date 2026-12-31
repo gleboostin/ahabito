@@ -124,13 +124,16 @@ test('onboarding keeps explicit confirmation and optional test without the remov
   const screens = [0,1,2,3,4,5].map(step => onboardingView({...learner,setup:{...learner.setup,step}}));
   for (const html of [...screens,onboardingView(learner,true)]) {
     assert.doesNotMatch(html,/Сколько минут|минут в день|data-setup-field="minutes"|quiz-times/);
-    assert.match(html,/aria-valuemax="5"/);
   }
-  for (const step of [1,2,3]) {
+  // Sign-up has four questions: subjects are chosen only in #settings.
+  for (const html of screens) assert.match(html,/aria-valuemax="4"/);
+  assert.match(onboardingView(learner,true),/aria-valuemax="5"/);
+  for (const html of screens) assert.doesNotMatch(html,/data-setup-field="focus"|Что хочешь изучать/);
+  for (const step of [1,2]) {
     assert.match(screens[step],new RegExp(`data-action="setup-next" data-setup-step="${step}"`));
     assert.doesNotMatch(screens[step],/Нажми на вариант, чтобы перейти дальше/);
   }
-  assert.match(screens[3],/data-setup-value="both"/);
+  assert.match(screens[3],/name="country"/,'a saved step 3 shows the next question');
   assert.match(screens[4],/name="country"/);
   assert.match(screens[4],/data-action="setup-country-skip"/);
   assert.match(screens[5],/data-action="setup-test"/);
@@ -144,8 +147,8 @@ test('onboarding keeps explicit confirmation and optional test without the remov
 
 test('invalid setup selections cannot enable Continue and preparation announces real stage text', () => {
   const learner = freshLearner();
-  for (const [step,field,value] of [[1,'grade',6],[2,'goal','missing'],[3,'focus','missing']]) {
-    const html=onboardingView({...learner,setup:{...learner.setup,step,[field]:value}});
+  for (const [step,field,value,editing] of [[1,'grade',6,false],[2,'goal','missing',false],[3,'focus','missing',true]]) {
+    const html=onboardingView({...learner,setup:{...learner.setup,step,[field]:value}},editing);
     const next=html.match(/<button[^>]*data-action="setup-next"[^>]*>/)?.[0];
     assert.match(next,/\sdisabled(?:\s|>)/);
   }

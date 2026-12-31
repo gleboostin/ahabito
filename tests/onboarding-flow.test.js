@@ -732,18 +732,20 @@ test('going back and reloading retain text and chosen answers at the current que
   assert.equal(app.state().learner.setup.grade,10);
   assert.match(app.html(), /data-setup-value="exams" aria-pressed="true"/);
   await app.chooseAndContinue('goal','habit');
-  await app.chooseAndContinue('focus','geometry');
+  // No subject question: the goal leads straight to the school.
+  assert.equal(app.state().learner.setup.step,4);
   await app.input({ country:'IB' });
   await app.click({ action:'setup-back' });
+  assert.equal(app.state().learner.setup.step,2);
   assert.equal(app.state().learner.setup.country,'IB');
-  await app.chooseAndContinue('focus','geometry');
+  await app.chooseAndContinue('goal','habit');
   assert.match(app.html(), /value="IB"/);
   await app.submit({ country:'IB' });
   assert.equal(app.state().learner.setup.step,5);
   app = await launchGuest(app.saved(), '#onboarding');
   assert.match(app.html(), /data-action="setup-test"/);
   await app.click({ action:'setup-skip' });
-  assert.deepEqual(app.state().learner.profile, { name:'Нурай', grade:10, country:'IB', goal:'habit', focus:'geometry' });
+  assert.deepEqual(app.state().learner.profile, { name:'Нурай', grade:10, country:'IB', goal:'habit', focus:'both' });
 });
 
 test('choices stay editable until Continue, and stale confirmation cannot skip a step', async () => {
@@ -796,7 +798,8 @@ test('unconfirmed selections persist on reload and keyboard selection waits for 
   assert.equal(app.state().learner.setup.goal,'exams');
   assert.equal(app.state().learner.setup.step,2);
   await app.click({action:'setup-next'});
-  assert.equal(app.state().learner.setup.step,3);
+  assert.equal(app.state().learner.setup.step,4,'the subject question is skipped');
+  assert.doesNotMatch(app.html(),/data-setup-field="focus"/);
   await app.click({action:'setup-back'});
   assert.equal(app.state().learner.setup.step,2);
   assert.match(app.html(),/data-setup-value="exams" aria-pressed="true"/);

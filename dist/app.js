@@ -560,6 +560,8 @@ function renderRoute(next, focus = true) {
     updateBottomNavigation(next);
     session = null;
     if (next === 'settings' && state.learner.setup.step > 4) state.learner.setup.step = 0;
+    // A profile saved mid-way on the old subject question continues after it.
+    if (next === 'onboarding' && state.learner.setup.step === 3) state.learner.setup.step = 4;
     root.innerHTML = transferBeforeSetup ? registrationTransferView({busy:registrationTransferBusyFor===authState.user?.id,error:registrationTransferError}) : next === 'ready' ? onboardingReadyView(state.learner, storageWorking) : next === 'assessment'
       ? assessmentPreparation
         ? assessmentLoadingView(assessmentPreparation.stage, storageWorking)
@@ -806,7 +808,9 @@ function advanceSetup() {
     if (completeSetup()) { requestRoute('account'); notify('Учебный профиль обновлён.'); }
     return;
   }
-  state.learner.setup.step = Math.min(5,state.learner.setup.step+1);
+  // Sign-up never asks which subjects: step 3 is only part of editing.
+  const next = Math.min(5,state.learner.setup.step+1);
+  state.learner.setup.step = route === 'onboarding' && next === 3 ? 4 : next;
   save();
   renderRoute(route);
 }
@@ -849,6 +853,7 @@ function setupBack() {
     if(s.step===1)s.birthDatePending=true;
     else s.step=Math.max(1,s.step-1);
   } else s.step = Math.max(0,s.step-1);
+  if(route==='onboarding' && s.step===3)s.step=2;
   save();
   renderRoute(route);
   document.querySelector('.quiz-stage')?.classList.add('is-back');
@@ -856,6 +861,8 @@ function setupBack() {
 function completeSetup() {
   const s = state.learner.setup;
   const name = s.name.trim();
+  // The subject is not asked on sign-up: keep an earlier choice, else both.
+  if (!FOCUSES.some(f=>f.id===s.focus)) s.focus = FOCUSES.some(f=>f.id===state.learner.profile?.focus) ? state.learner.profile.focus : 'both';
   if(route === 'onboarding' && s.accountSetup && !validBirthDate(s.birthDate)){
     s.birthDatePending=true;save();renderRoute(route);return false;
   }

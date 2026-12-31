@@ -108,3 +108,21 @@ test('the admin account comes from ADMIN_USERNAME and ADMIN_PASSWORD and can ope
   assert.equal((await b.call('/api/admin/overview')).status, 401, 'a changed password ends old sessions');
   assert.equal((await ensureAdminAccount({ ...env, ADMIN_PASSWORD: 'short' }, { log() {} })).status, 'invalid');
 });
+
+test('sign-up never asks for subjects: both by default, and a valid guest choice carries over', async () => {
+  const { readFileSync } = await import('node:fs');
+  const guest = JSON.parse(readFileSync(new URL('../tests-visual/fixtures/guest-state.json', import.meta.url), 'utf8'));
+  for (const [importGuest, expected] of [[undefined, 'both'], [guest, 'both'],
+    [{ ...guest, learner: { ...guest.learner, profile: { ...guest.learner.profile, focus: 'geometry' }, setup: { ...guest.learner.setup, focus: 'geometry' } } }, 'geometry'],
+    [{ ...guest, learner: { ...guest.learner, profile: { ...guest.learner.profile, focus: 'nonsense' }, setup: { ...guest.learner.setup, focus: 'nonsense' } } }, 'both']]) {
+    const env = await environment();
+    const b = await browser(env).ready();
+    const username = `Ученик${expected}${importGuest ? 1 : 0}${Math.floor(Math.random() * 1e6)}`.slice(0, 24);
+    const created = await b.call('/api/auth/username/register', { method: 'POST', body: { username, password: 'password12345', ...profile, ...(importGuest ? { importGuest } : {}) } });
+    assert.equal(created.status, 201, JSON.stringify(created.data));
+    const learner = created.data.progress.state.learner;
+    assert.equal(learner.profile.focus, expected);
+    assert.equal(learner.setup.focus, expected);
+    assert.equal(learner.profile.grade, 9, 'the form answer, not the guest one, sets the grade');
+  }
+});

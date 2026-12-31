@@ -1,5 +1,5 @@
 // Registration fields shared by the browser form and the server validator.
-import { GOALS, validBirthDate } from './learner.js';
+import { GOALS, FOCUSES, validBirthDate } from './learner.js';
 
 export const GRADES = [7, 8, 9, 10, 11];
 export const SOURCES = [
@@ -48,7 +48,14 @@ export function initialLearnerState(freshState, { name, grade, birthDate, goal }
 export function mergeGuestProgress(guestState, accountState) {
   const learner = accountState?.learner || {}, grade = learner.profile?.grade;
   const guestResult = guestState?.learner?.assessment;
+  // Subjects are not asked at sign-up: a new account studies both, unless the
+  // guest already chose one. Changing it later lives in #settings.
+  const guestFocus = [guestState?.learner?.profile?.focus, guestState?.learner?.setup?.focus].find(focus => FOCUSES.some(item => item.id === focus));
+  const focus = guestFocus || learner.profile?.focus || 'both';
   return { ...guestState, grade: grade ?? guestState?.grade,
-    learner: { ...learner, assessment: guestResult && guestResult.grade === grade ? guestResult : learner.assessment ?? null,
+    learner: { ...learner,
+      ...(learner.profile ? { profile: { ...learner.profile, focus } } : {}),
+      ...(learner.setup ? { setup: { ...learner.setup, focus } } : {}),
+      assessment: guestResult && guestResult.grade === grade ? guestResult : learner.assessment ?? null,
       assessmentDraft: guestState?.learner?.assessmentDraft?.grade === grade ? guestState.learner.assessmentDraft : null } };
 }
