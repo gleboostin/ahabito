@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createTutorConversation,createTutorSession,tutorChatView,tutorProgressView,tutorError,mountTutorChat} from '../dist/tutor-chat.js';
+import {createTutorConversation,createTutorSession,tutorChatView,tutorProgressView,tutorError,mountTutorChat,tutorRichText,typesetTutorMath,TUTOR_UNAVAILABLE} from '../dist/tutor-chat.js';
 import {loadChats,saveChat,deleteChat,chatTitle} from '../dist/tutor-history.js';
 
 const lessons = [
@@ -169,7 +169,8 @@ test('malformed or unavailable model responses show a recoverable error without 
     assert.equal(session.snapshot().messages.length,1);
     assert.ok(session.snapshot().error);
   }
-  assert.equal(tutorError({code:'tutor_unavailable'}).kind,'retry');
+  assert.equal(tutorError({code:'tutor_unavailable'}).kind,'unavailable');
+  assert.equal(tutorError({code:'tutor_busy'}).kind,'retry');
   assert.equal(tutorError({status:401,message:'SECRET'}).kind,'auth');
   assert.equal(tutorError({status:409,code:'account_changed',message:'SECRET'}).kind,'auth');
   assert.doesNotMatch(tutorError({status:409,code:'account_changed',message:'SECRET'}).text,/SECRET/);
@@ -358,4 +359,47 @@ test('an opened saved chat continues with its history and a new chat starts empt
   session.newChat();
   assert.equal(session.snapshot().messages.length,0);
   assert.notEqual(session.snapshot().chatId,'savedchat2');
+});
+
+test('without a configured tutor the question stays in the field, nothing is sent and there is no retry',async()=>{
+  let calls=0;
+  const session=createTutorSession({user,lessons,available:()=>false,api:async()=>{calls++;return reply();}});
+  assert.equal(await session.submit('Что такое $x^2$?'),false);
+  assert.equal(calls,0);
+  const snapshot=session.snapshot();
+  assert.equal(snapshot.messages.length,0);
+  assert.equal(snapshot.draft,'Что такое $x^2$?');
+  assert.equal(snapshot.error.kind,'unavailable');
+  const html=tutorChatView(snapshot,{tutorAvailable:false});
+  assert.match(html,/не подключён/);
+  assert.doesNotMatch(html,/data-tutor-action="retry"/);
+  assert.equal(html.split(TUTOR_UNAVAILABLE).length-1,1,'the notice is shown once');
+  assert.match(tutorChatView(createTutorSession({user,lessons}).snapshot(),{tutorAvailable:false}),/role="status"/,'the notice is visible before any question');
+});
+
+test('a server without a tutor takes the question back instead of leaving a failed bubble',async()=>{
+  const session=createTutorSession({user,lessons,api:async()=>{throw Object.assign(new Error('x'),{status:503,code:'tutor_unavailable'});}});
+  assert.equal(await session.submit('Как решать уравнения?'),false);
+  const snapshot=session.snapshot();
+  assert.equal(snapshot.messages.length,0);
+  assert.equal(snapshot.draft,'Как решать уравнения?');
+  assert.equal(snapshot.error.kind,'unavailable');
+  assert.doesNotMatch(tutorChatView(snapshot),/Ответ не получен|data-tutor-action="retry"/);
+});
+
+test('formulas in replies become KaTeX placeholders and are drawn with KaTeX',async()=>{
+  const html=tutorRichText('Корень: $\\sqrt{16} = 4$, цена 5$ и 10$, <b>не тег</b>');
+  assert.match(html,/<span class="tutor-math" data-tex="\\sqrt\{16\} = 4">/);
+  assert.match(html,/цена 5\$ и 10\$/,'money is not a formula');
+  assert.doesNotMatch(html,/<b>/);
+  assert.match(tutorRichText('$$\\frac{a}{b}$$'),/tutor-math--display" data-tex="\\frac\{a\}\{b\}" data-display="true"/);
+  assert.match(tutorRichText('$<img src=x onerror=alert(1)>$'),/data-tex="&lt;img/);
+  const view=tutorChatView({messages:[{id:'a',role:'assistant',content:'Итак:\n\n$$x^2 + y^2$$\n\nГотово.',status:'done',lessons:[]}],draft:''});
+  assert.match(view,/<div class="tutor-math-block"><span class="tutor-math tutor-math--display"/);
+  const node={dataset:{tex:'\\sqrt{16}'},innerHTML:'',isConnected:true};
+  const broken={dataset:{tex:'\\frac{'},innerHTML:'\\frac{',isConnected:true};
+  assert.equal(await typesetTutorMath({querySelectorAll:()=>[node,broken]}),2);
+  assert.match(node.innerHTML,/class="katex"/);
+  assert.equal(node.dataset.rendered,'true');
+  assert.match(broken.innerHTML,/katex/,'KaTeX shows a bad formula as an error, not an exception');
 });

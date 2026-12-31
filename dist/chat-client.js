@@ -273,7 +273,7 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
       if(submitButton)submitButton.disabled=true;
       await loadContacts({sidebarOnly:true});
     }catch(error){
-      threadError=error?.status===429?'Слишком много сообщений подряд. Попробуй позже.':error?.status===409?'Ученик больше не принимает сообщения.':error?.status===401?'Войди в аккаунт, чтобы продолжить.':error?.status===413||error?.status===415?error.message:'Сообщение не отправлено. Проверь соединение и попробуй ещё раз.';
+      threadError=error?.status===429?'Слишком много сообщений подряд. Попробуй позже.':error?.status===409?'Ученик больше не принимает сообщения.':error?.status===401?'Войди в аккаунт, чтобы продолжить.':error?.status===413||error?.status===415||error?.code==='chat_files_unavailable'?error.message:'Сообщение не отправлено. Проверь соединение и попробуй ещё раз.';
     }finally{
       sending=false;
       if(sent){const button=root.querySelector('.student-chat__composer button[type="submit"]');if(button)button.disabled=!draft.trim();}

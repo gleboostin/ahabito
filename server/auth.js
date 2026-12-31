@@ -31,9 +31,12 @@ export const passwordAuthEnabled = env => env.PASSWORD_AUTH_ENABLED === 'true';
 export function requirePasswordAuth(env) {
   if (!passwordAuthEnabled(env)) throw new HttpError(503,'passwords_unavailable','Вход по паролю пока недоступен. Продолжите без аккаунта или попробуйте позже.');
 }
+/** Whether the AI tutor can answer: it needs a configured model provider. */
+export const tutorConfigured = env => env.TUTOR_ENABLED === 'true' && typeof env.AI?.run === 'function';
 export const providers = env => ({
   username: passwordAuthEnabled(env),
   telegram: false, emailLogin: false, email: false, google: false,
+  tutor: tutorConfigured(env),
 });
 export function appOrigin(request, env) {
   try { return new URL(env.APP_ORIGIN || request.url).origin; } catch { throw new HttpError(503, 'configuration_error'); }

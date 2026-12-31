@@ -55,12 +55,16 @@ export function createTutorConversation(ownerId = 'guest') {
   return {ownerId:String(ownerId), chatId:newChatId(), title:'', messages:[], draft:'', collapsed:false, error:null, retryId:null, activeLessonId:null, sequence:0};
 }
 
+export const TUTOR_UNAVAILABLE = 'ИИ-репетитор на этом сервере пока не подключён. Вопрос остался в поле ввода, а заниматься можно по урокам и темам.';
+
 export function tutorError(error) {
   if (error?.code === 'account_changed') return {kind:'auth', text:'Аккаунт изменился. Войди заново, чтобы продолжить чат.'};
   if (error?.code === 'authentication_required' || Number(error?.status) === 401) return {kind:'auth', text:'Войди в аккаунт, чтобы пользоваться чатом.'};
   if (error?.code === 'rate_limited' || Number(error?.status) === 429) return {kind:'retry', text:'Лимит сообщений исчерпан. Попробуй позже.'};
   if (['tutor_timeout','request_timeout'].includes(error?.code)) return {kind:'retry', text:'Ответ не успел загрузиться. Попробуй ещё раз.'};
-  if (['tutor_unavailable','tutor_busy'].includes(error?.code)) return {kind:'retry', text:'Чат временно недоступен. Можно продолжить занятия из своего прогресса.'};
+  // No model provider on this server: retrying cannot help, so no retry button.
+  if (error?.code === 'tutor_unavailable') return {kind:'unavailable', text:TUTOR_UNAVAILABLE};
+  if (error?.code === 'tutor_busy') return {kind:'retry', text:'Чат временно недоступен. Можно продолжить занятия из своего прогресса.'};
   if (error?.code === 'invalid_tutor_message' || Number(error?.status) === 413) return {kind:'input', text:'Сократи вопрос до 2000 символов и отправь ещё раз.'};
   return {kind:'retry', text:'Не удалось получить ответ. Проверь соединение и попробуй ещё раз.'};
 }
@@ -76,7 +80,7 @@ function requestHistory(messages) {
 }
 
 /** Request lifecycle is independent of the DOM, so leaving a route cannot reveal a late reply. */
-export function createTutorSession({api, lessons = [], user = null, conversation, subject = null, onChange = () => {}} = {}) {
+export function createTutorSession({api, lessons = [], user = null, conversation, subject = null, available = () => true, onChange = () => {}} = {}) {
   const ownerId = String(user?.id || 'guest');
   const store = conversation?.ownerId === ownerId ? conversation : createTutorConversation(ownerId);
   const lessonMap = new Map(lessons.map(lesson => [lesson.id,lesson]));
@@ -93,6 +97,8 @@ export function createTutorSession({api, lessons = [], user = null, conversation
     if (content.length > MAX_MESSAGE) {store.error = tutorError({code:'invalid_tutor_message'}); notify(); return false;}
     store.collapsed = false;
     if (!user?.id) {store.draft = content;store.error = tutorError({code:'authentication_required'});notify();return false;}
+    // Without a configured tutor nothing is sent; the question stays in the field.
+    if (!available()) {store.draft = content;store.error = tutorError({code:'tutor_unavailable'});notify();return false;}
     const oldMessage = retry ? store.messages.find(message=>message.id === store.retryId && message.role === 'user' && message.status === 'failed') : null;
     if (retry && !oldMessage) return false;
     const preceding = oldMessage ? store.messages.slice(0,store.messages.indexOf(oldMessage)) : store.messages;
@@ -118,7 +124,14 @@ export function createTutorSession({api, lessons = [], user = null, conversation
       return true;
     } catch (error) {
       if (disposed || pending !== request) return false;
-      message.status = 'failed';store.retryId = message.id;store.error = tutorError(error);
+      const failure = tutorError(error);
+      if (failure.kind === 'unavailable') {
+        // The server has no tutor: take the question back into the field.
+        store.messages = store.messages.filter(item => item !== message);
+        store.draft = content;store.error = failure;
+        return false;
+      }
+      message.status = 'failed';store.retryId = message.id;store.error = failure;
       return false;
     } finally {
       if (!disposed && pending === request) {pending = null;notify();}
@@ -196,9 +209,58 @@ function tutorFormattedText(value) {
   return html + esc(source.slice(cursor));
 }
 
+// Same delimiters as the server: $$…$$ on its own, $…$ inside a sentence.
+const MATH = /\$\$([\s\S]+?)\$\$|\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\d)/gu;
+const mathSpan = (tex, display) => `<span class="tutor-math${display ? ' tutor-math--display' : ''}" data-tex="${esc(tex)}"${display ? ' data-display="true"' : ''}>${esc(tex)}</span>`;
+
+/** Text with formulas: TeX goes into placeholders that KaTeX fills in after rendering. */
+export function tutorRichText(value) {
+  const source = String(value ?? '');
+  let html = '', cursor = 0;
+  for (const match of source.matchAll(MATH)) {
+    html += tutorFormattedText(source.slice(cursor, match.index));
+    html += mathSpan((match[1] ?? match[2]).trim(), match[1] !== undefined);
+    cursor = match.index + match[0].length;
+  }
+  return html + tutorFormattedText(source.slice(cursor));
+}
+
+/** Paragraphs of a reply; a display formula stands alone, so it is never split. */
+function replyParagraphs(value) {
+  const parts = [], source = String(value ?? '');
+  let cursor = 0;
+  for (const match of source.matchAll(/\$\$[\s\S]+?\$\$/gu)) {
+    parts.push(...tutorTextParagraphs(source.slice(cursor, match.index)), match[0]);
+    cursor = match.index + match[0].length;
+  }
+  return [...parts, ...tutorTextParagraphs(source.slice(cursor))];
+}
+
 function tutorMessageText(message) {
   if(message.role!=='assistant')return esc(message.content);
-  return tutorTextParagraphs(message.content).map(paragraph=>`<p>${tutorFormattedText(paragraph)}</p>`).join('');
+  return replyParagraphs(message.content).map(paragraph=>/^\$\$[\s\S]+\$\$$/u.test(paragraph) ? `<div class="tutor-math-block">${tutorRichText(paragraph)}</div>` : `<p>${tutorRichText(paragraph)}</p>`).join('');
+}
+
+let katexModule = null;
+const KATEX_OPTIONS = { throwOnError: false, trust: false, strict: 'ignore', maxExpand: 500, maxSize: 20, output: 'htmlAndMathml' };
+/** Draws every formula placeholder with KaTeX, loaded on first use. A formula KaTeX cannot read stays as its source text. */
+export async function typesetTutorMath(root) {
+  const pending = [...(root?.querySelectorAll?.('.tutor-math:not([data-rendered])') || [])];
+  if (!pending.length) return 0;
+  katexModule ||= import('katex').then(module => module.default || module);
+  let katex;
+  try { katex = await katexModule; } catch { katexModule = null; return 0; }
+  let count = 0;
+  for (const node of pending) {
+    if (!node.isConnected && node.isConnected !== undefined) continue;
+    try {
+      node.innerHTML = katex.renderToString(node.dataset.tex || '', { ...KATEX_OPTIONS, displayMode: node.dataset.display === 'true' });
+      node.dataset.rendered = 'true';
+      // KaTeX adds MathML next to the drawing, so screen readers get the formula.
+      count++;
+    } catch { node.dataset.rendered = 'error'; }
+  }
+  return count;
 }
 
 export function tutorProgressView(state = {}, stats = {}, lessons = []) {
@@ -239,7 +301,7 @@ function historyView(chat, chats, open) {
   </aside>`;
 }
 
-export function tutorChatView(chat, {state = {},stats = {},lessons = [],chats = [],historyOpen = false} = {}) {
+export function tutorChatView(chat, {state = {},stats = {},lessons = [],chats = [],historyOpen = false,tutorAvailable = true} = {}) {
   const lessonMap = new Map(lessons.map(lesson=>[lesson.id,lesson]));
   const chosen=studySubject(state,lessons);
   const subjectChoices=`<div class="tutor-subject-choice" role="group" aria-label="Предмет">${['algebra','geometry'].map(subject=>`<button type="button" class="${chosen===subject?'is-selected':''}" data-action="choose-subject" data-subject="${subject}" aria-pressed="${chosen===subject}">${subjectName(subject)}</button>`).join('')}</div>`;
@@ -260,7 +322,8 @@ export function tutorChatView(chat, {state = {},stats = {},lessons = [],chats = 
           ${chat.pending ? '<div class="tutor-pending" role="status"><span class="tutor-pending__dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Готовлю ответ</span></div>' : ''}
         </div></div>
         <div class="tutor-chat__dock">
-          ${chat.error ? `<div class="tutor-error" role="alert"><p>${esc(chat.error.text)}</p>${chat.error.kind === 'auth' ? '<button type="button" data-tutor-action="login">Войти</button>' : chat.retryId && chat.error.kind === 'retry' ? '<button type="button" data-tutor-action="retry">Повторить</button>' : ''}</div>` : ''}
+          ${!tutorAvailable && !chat.error ? `<div class="tutor-error tutor-error--notice" role="status"><p>${esc(TUTOR_UNAVAILABLE)}</p><a href="#topics">К темам</a></div>` : ''}
+          ${chat.error ? `<div class="tutor-error${chat.error.kind === 'unavailable' ? ' tutor-error--notice' : ''}" role="alert"><p>${esc(chat.error.text)}</p>${chat.error.kind === 'auth' ? '<button type="button" data-tutor-action="login">Войти</button>' : chat.retryId && chat.error.kind === 'retry' ? '<button type="button" data-tutor-action="retry">Повторить</button>' : chat.error.kind === 'unavailable' ? '<a href="#topics">К темам</a>' : ''}</div>` : ''}
           <form class="tutor-composer${chat.draft.trim() || chat.pending ? ' is-armed' : ''}" data-tutor-form><div class="tutor-prompt-menu" id="tutor-prompt-suggestions" role="listbox" aria-label="Подсказки" hidden></div><label class="sr-only" for="tutor-message-input">Тема или вопрос</label><textarea id="tutor-message-input" name="message" rows="1" maxlength="2000" placeholder="Напиши тему или вопрос…" enterkeyhint="send" autocomplete="off" aria-autocomplete="list" aria-controls="tutor-prompt-suggestions" aria-expanded="false">${esc(chat.draft)}</textarea><div class="tutor-composer__toolbar"><button type="button" class="tutor-composer__topic" data-tutor-action="topics" aria-label="Выбрать тему урока" title="Выбрать тему урока">${plusIcon}<span>Тема</span></button><span class="tutor-composer__hint">@ — тема · / — команда</span></div><button type="${chat.pending ? 'button' : 'submit'}" class="tutor-composer__send${chat.pending ? ' is-busy' : chat.draft.trim() ? ' is-armed' : ''}"${chat.pending ? ' data-tutor-action="cancel" aria-label="Остановить ожидание ответа" title="Остановить ожидание ответа"' : ` aria-label="Отправить сообщение"${chat.draft.trim() ? '' : ' disabled'}`}><span class="tutor-send__arrow">${arrow}</span><span class="tutor-send__stop">${stopIcon}</span></button></form>
           <p class="tutor-chat__note">Ответ может содержать ошибку. Не отправляй личные данные. <a href="/privacy.html">О данных</a></p>
         </div>
@@ -269,9 +332,9 @@ export function tutorChatView(chat, {state = {},stats = {},lessons = [],chats = 
   </section>`;
 }
 
-export function mountTutorChat(root, {api,state = {},stats = {},lessons = [],user = null,initialQuery = '',conversation,onStartLesson = () => {},onNavigate = () => {}} = {}) {
+export function mountTutorChat(root, {api,state = {},stats = {},lessons = [],user = null,tutorAvailable = true,initialQuery = '',conversation,onStartLesson = () => {},onNavigate = () => {}} = {}) {
   if (!root?.addEventListener || typeof api !== 'function') throw new TypeError('mountTutorChat requires a root and API function.');
-  let disposed=false, context={state,stats,lessons,user}, session;
+  let disposed=false, context={state,stats,lessons,user,tutorAvailable}, session;
   let renderedUserId=null, hasRendered=false, transcriptPosition=0, followTranscript=true;
   let promptSuggestionState=null, activePromptSuggestion=0, dismissedPromptKey=null;
   let historyOpen=false, chats=[];
@@ -356,6 +419,7 @@ export function mountTutorChat(root, {api,state = {},stats = {},lessons = [],use
       if(saveChat(ownerKey(),chat,win))reloadChats();
     }
     root.innerHTML=tutorChatView(chat,{...context,chats,historyOpen});
+    void typesetTutorMath(root);
     motion.afterRender({collapsed:chat.collapsed,messageIds:chat.messages.map(message=>message.id),pending:chat.pending});
     resizeInput();
     syncComposerState();
@@ -376,7 +440,7 @@ export function mountTutorChat(root, {api,state = {},stats = {},lessons = [],use
     syncPromptMenu();
     renderedUserId=newestUser;hasRendered=true;
   }
-  const start = store => createTutorSession({api,lessons,user:context.user,subject:studySubject(context.state,context.lessons),conversation:store,onChange:render});
+  const start = store => createTutorSession({api,lessons,user:context.user,subject:studySubject(context.state,context.lessons),conversation:store,available:()=>context.tutorAvailable !== false,onChange:render});
   reloadChats();
   session=start(conversation);
   function syncViewport() {

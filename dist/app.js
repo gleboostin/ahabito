@@ -100,7 +100,7 @@ const accounts = createAccountClient({
     authState = value;
     refreshSidebarProfile();
     if (accountsReady && ownerChanged && (route === 'adaptive' || route === 'adaptive/map' || route === 'learning' || route.startsWith('learning/') || route === 'classroom')) renderRoute(route, false);
-    if (accountsReady && route === 'classes') tutorController?.refresh({state,stats:getStats(state,lessons),user:value.user,conversation:tutorConversation});
+    if (accountsReady && route === 'classes') tutorController?.refresh({state,stats:getStats(state,lessons),user:value.user,tutorAvailable:value.providers?.tutor !== false,conversation:tutorConversation});
     storageWorking = !value.storageError;
     accountDisplayName = accountName(value.user) || telegramPreviewName;
     if (accountsReady && route === 'today' && (stateChanged || ownerChanged)) {
@@ -632,7 +632,7 @@ function renderRoute(next, focus = true) {
       const initialQuery = pendingTutorQuery;
       pendingTutorQuery = ''; pendingTutorGuestTransfer = false;
       tutorController = mountTutorChat(main, {
-        api:accounts.api, state, stats, lessons, user:authState.user,
+        api:accounts.api, state, stats, lessons, user:authState.user, tutorAvailable:authState.providers?.tutor !== false,
         conversation:tutorConversation, initialQuery,
         onStartLesson:id=>startLesson(id),
         onNavigate:destination=>{

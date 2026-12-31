@@ -63,7 +63,7 @@ async function register(f,b,username='New_Student') {
 test('session and nickname mutations enforce same-origin JSON and CSRF with private no-store responses',async()=>{
   const f=fixture(),b=f.browser();
   const boot=await b.boot();assert.equal(boot.data.user,null);assert.equal(boot.data.csrfToken.length,43);assert.equal(boot.response.headers.get('cache-control'),'no-store');
-  assert.deepEqual(boot.data.providers,{username:true,telegram:false,emailLogin:false,email:false,google:false});
+  assert.deepEqual(boot.data.providers,{username:true,telegram:false,emailLogin:false,email:false,google:false,tutor:false});
   for(const [headers,status] of [[{'x-csrf-token':''},403],[{origin:'https://attacker.test'},403],[{'content-type':'text/plain'},415]]) {
     assert.equal((await b.call('/api/auth/username/register','POST',{username:'student',password:PASSWORD},headers)).status,status);
   }

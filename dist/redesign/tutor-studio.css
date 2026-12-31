@@ -98,6 +98,17 @@ body .tutor-app .tutor-composer:focus-within { box-shadow: 0 0 0 3px var(--c-pri
 body .tutor-app .tutor-chat__note { margin: 0; color: var(--c-muted); font-size: 11px; text-align: center; }
 body .tutor-app .tutor-error { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin: 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-md); color: var(--c-ink); background: var(--c-warning-soft); box-shadow: none; }
 body .tutor-app .tutor-error p { margin: 0; font-size: var(--t-sm); }
+body .tutor-app .tutor-error a, body .tutor-app .tutor-error button { flex-shrink: 0; color: var(--c-ink); font-size: var(--t-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+/* Not configured is information, not a failure: neutral, not a warning. */
+body .tutor-app .tutor-error--notice { border: 1px solid var(--c-line); background: var(--c-surface-2); }
+/* Formulas in replies (KaTeX). Long display formulas scroll instead of breaking the column. */
+body .tutor-app .tutor-math { white-space: nowrap; }
+body .tutor-app .tutor-math .katex { font-size: 1.08em; color: inherit; }
+body .tutor-app .tutor-math--display { display: block; margin: var(--s-2) 0; padding: var(--s-1) 0; overflow-x: auto; overflow-y: hidden; text-align: center; white-space: normal; -webkit-overflow-scrolling: touch; }
+body .tutor-app .tutor-math--display .katex-display { margin: 0; }
+body .tutor-app .tutor-math-block { max-width: 100%; min-width: 0; overflow-x: auto; }
+/* One column that may shrink: a wide formula scrolls in its block instead of widening the chat. */
+body .tutor-app .tutor-main { grid-template-columns: minmax(0, 1fr); }
 
 /* ---------- Phone and narrow tablets ---------- */
 @media (max-width: 959px) {
@@ -130,4 +141,6 @@ body .tutor-app .tutor-lesson > button svg { width: 16px; height: 16px; }
 @media (max-width: 520px) { body .tutor-app .tutor-lesson { flex-direction: column; align-items: stretch; } }
 body .tutor-app .tutor-message .tutor-lesson { align-items: center; }
 body .tutor-app .tutor-message .tutor-lesson > div { flex: 1; }
-@media (max-width: 520px) { body .tutor-app .tutor-message .tutor-lesson { flex-direction: column; align-items: stretch; } body .tutor-app .tutor-message .tutor-lesson > button { justify-content: center; } }
+/* Below 768px the base stylesheet stacks the card; keep its text full width, not centred. */
+@media (max-width: 767px) { body .tutor-app .tutor-message .tutor-lesson { flex-direction: column; align-items: stretch; } body .tutor-app .tutor-message .tutor-lesson > div { flex: none; } body .tutor-app .tutor-message .tutor-lesson > button { align-self: flex-start; justify-content: center; } }
+@media (max-width: 520px) { body .tutor-app .tutor-message .tutor-lesson > button { align-self: stretch; } }

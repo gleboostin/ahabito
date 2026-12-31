@@ -45,6 +45,6 @@ export default defineConfig({
     // A fresh empty database each run; never reuse a server with other accounts.
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { PORT: String(E2E_PORT), DATABASE_PATH: e2eDatabase(), ADMIN_USERNAME: E2E_ADMIN.username, ADMIN_PASSWORD: E2E_ADMIN.password },
+    env: { PORT: String(E2E_PORT), DATABASE_PATH: e2eDatabase(), ADMIN_USERNAME: E2E_ADMIN.username, ADMIN_PASSWORD: E2E_ADMIN.password, AI_API_KEY: '', OPENAI_API_KEY: '' },
   }],
 });

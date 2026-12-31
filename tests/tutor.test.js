@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createD1 } from './helpers/d1.js';
 import { createApiHandler } from '../server/api.js';
 import { randomToken, sha256 } from '../server/crypto.js';
-import { TUTOR_MODEL, tutorInput, tutorLessons, tutorMessage, tutorTerminology } from '../server/tutor.js';
+import { TUTOR_MODEL, tutorInput, tutorLessons, tutorMathText, tutorMessage, tutorTerminology } from '../server/tutor.js';
+import { providers } from '../server/auth.js';
 
 const ROOTS = 'algebra-8-root-transformations';
 const PYTHAGORAS = 'geometry-8-pythagoras';
@@ -393,4 +394,37 @@ test('API applies the narrow correction once and enforces the reply bound after 
   const fallback=await response.json();
   assert.equal(fallback.source,'course-fallback');
   assert.ok(fallback.message.length<=6000);
+});
+
+test('replies keep LaTeX formulas for KaTeX and plain text stays readable', () => {
+  assert.equal(tutorMathText('Корень: $\\sqrt{16} = 4$, а квадрат: $x^2$.\n\n$$\\frac{a}{b}$$\nИтого.'),
+    'Корень: $\\sqrt{16} = 4$, а квадрат: $x^2$.\n\n$$\\frac{a}{b}$$\n\nИтого.');
+  assert.equal(tutorMathText('Цена 5$ и 10$'), 'Цена 5$ и 10$');
+  assert.equal(tutorMathText('Пусть \\(a^2+b^2=c^2\\).'), 'Пусть $a^2+b^2=c^2$.');
+  assert.doesNotMatch(tutorMathText('Без формулы: \\frac{1}{2}'), /\\frac/);
+});
+
+test('the tutor is offered only when a model is configured, and says so when it is not', async t => {
+  assert.equal(providers({ TUTOR_ENABLED: 'true', AI: { run() {} } }).tutor, true);
+  assert.equal(providers({ TUTOR_ENABLED: 'true' }).tutor, false);
+  assert.equal(providers({ AI: { run() {} } }).tutor, false);
+  const f = await fixture(t);
+  delete f.env.AI;
+  const response = await f.send();
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.equal(body.error, 'tutor_unavailable');
+  assert.match(body.message, /не подключён/);
+});
+
+test('the model is asked for LaTeX formulas and its formulas reach the student intact', async t => {
+  const f = await fixture(t);
+  f.env.AI.run = async (model, input) => { f.calls.push({ model, input }); return { response: 'Сложим: $2\\sqrt{3} + 4\\sqrt{3} = 6\\sqrt{3}$.' }; };
+  const response = await f.send({ message: 'как складывать корни', lessonId: ROOTS });
+  assert.equal(response.status, 200);
+  const { message } = await response.json();
+  assert.match(message, /\$2\\sqrt\{3\} \+ 4\\sqrt\{3\} = 6\\sqrt\{3\}\$/);
+  const system = f.calls.at(-1).input.messages.find(item => item.role === 'system').content;
+  assert.match(system, /LaTeX/);
+  assert.match(system, new RegExp(ROOTS));
 });

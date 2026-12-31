@@ -133,12 +133,10 @@ function Home({ prompt = 'Какую тему разобрать?', initialQuery
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (!host || reduced) { entered = true; return undefined; }
     const ctx = gsap.context(() => {
-      if (!entered) {
-        gsap.timeline({ defaults: { ease: 'expo.out' } })
-          .from('.ah-hero__art', { y: 18, scale: .94, autoAlpha: 0, duration: .9 })
-          .from('[data-rise]', { y: 14, autoAlpha: 0, duration: .55, stagger: .045, clearProps: 'transform,opacity,visibility' }, .05);
-      }
-      gsap.from('[data-fill]', { scaleX: 0, transformOrigin: '0 50%', duration: 1, ease: 'expo.out', stagger: .08, delay: entered ? 0 : .2 });
+      // Only animate what this screen has: GSAP warns about every missing target.
+      const rise = host.querySelectorAll('[data-rise]'), fill = host.querySelectorAll('[data-fill]');
+      if (!entered && rise.length) gsap.from(rise, { y: 14, autoAlpha: 0, duration: .55, ease: 'expo.out', stagger: .045, delay: .05, clearProps: 'transform,opacity,visibility' });
+      if (fill.length) gsap.from(fill, { scaleX: 0, transformOrigin: '0 50%', duration: 1, ease: 'expo.out', stagger: .08, delay: entered ? 0 : .2 });
       host.querySelectorAll('[data-count]').forEach(element => {
         const target = Number(element.dataset.count);
         if (!Number.isFinite(target) || target <= 0) return;
