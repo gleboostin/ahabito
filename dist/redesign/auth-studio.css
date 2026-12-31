@@ -87,7 +87,7 @@ body .auth-studio .auth-submit {
   font-size: var(--t-base); font-weight: 700;
 }
 body .auth-studio .account-auth-card .auth-submit:not(:disabled) { color: var(--c-on-primary); background: var(--c-primary); border-color: var(--c-primary); box-shadow: var(--sh-primary); }
-body .auth-studio .account-auth-card .auth-submit:hover:not(:disabled) { background: var(--c-primary-hover); border-color: var(--c-primary-hover); transform: translateY(-1px); }
+body .auth-studio .account-auth-card .auth-submit:hover:not(:disabled) { background: var(--c-primary-hover); border-color: var(--c-primary-hover); }
 body .auth-studio .account-auth-card .auth-submit:disabled { color: var(--c-on-primary); background: var(--c-primary); border-color: var(--c-primary); box-shadow: none; opacity: .55; }
 body .auth-studio .account-auth-form fieldset[aria-busy="true"] .auth-submit,
 body .auth-studio .account-auth-form[aria-busy="true"] .auth-submit { opacity: .85; cursor: progress; }

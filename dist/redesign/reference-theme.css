@@ -85,7 +85,7 @@ body .registration-quiz .quiz-stage h1 { font-size: clamp(32px, 4vw, 40px); font
 body .card-nav { max-width: 1328px; margin: 0 auto; padding: 14px 24px 0; }
 body .card-nav .card-nav__panel {
   border: 1px solid var(--ah-line);
-  border-radius: 16px !important;
+  border-radius: var(--r-lg) !important;
   background: var(--ah-surface);
   box-shadow: none;
   backdrop-filter: none;
@@ -105,13 +105,13 @@ body .site-header { background: var(--ah-canvas); border-color: var(--ah-line); 
 body .pill-nav__stage {
   background: var(--ah-surface);
   border-color: var(--ah-line);
-  border-radius: 20px;
+  border-radius: var(--r-xl);
   box-shadow: 0 6px 24px rgb(23 25 29 / .06);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-body .pill-nav__indicator { background: var(--ah-accent); border-radius: 16px; }
-body .pill-nav__item { border-radius: 16px; color: var(--ah-muted); font-weight: 500; }
+body .pill-nav__indicator { background: var(--ah-accent); border-radius: var(--r-lg); }
+body .pill-nav__item { border-radius: var(--r-lg); color: var(--ah-muted); font-weight: 500; }
 body .pill-nav .pill-nav__item:is([aria-current="page"], .active, [data-hover="true"]),
 body .pill-nav .pill-nav__item:is([aria-current="page"], .active, [data-hover="true"]) :is(.icon, .pill-nav__label) {
   color: var(--ah-surface);
@@ -164,7 +164,7 @@ body .account-auth-sphere,
 body .account-auth-cube { display: none; }
 body .account-auth-card {
   border: 1px solid var(--ah-line);
-  border-radius: 16px !important;
+  border-radius: var(--r-lg) !important;
   background: var(--ah-surface);
   box-shadow: none;
   backdrop-filter: none;
@@ -210,14 +210,14 @@ body .account-profile { --profile-line: var(--ah-line); --profile-secondary: var
 body .workspace.editorial-workspace .account-profile .account-identity {
   padding: 24px;
   border: 1px solid var(--ah-line);
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background: var(--ah-surface);
 }
 body .workspace.editorial-workspace .account-profile .account-identity-avatar { background: var(--ah-wine); color: var(--ah-surface); }
 body .account-profile__overview {
   padding: 24px;
   border: 1px solid var(--ah-line);
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background: var(--ah-surface);
 }
 body .account-profile__metrics dd { font-family: var(--ah-font-display); font-weight: 500; }
@@ -230,7 +230,7 @@ body .account-profile__details,
 body .account-profile__achievement-section {
   padding: 24px;
   border: 1px solid var(--ah-line);
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background: var(--ah-surface);
 }
 
@@ -252,12 +252,12 @@ body .tutor-composer__send:not(.is-armed):not(.is-busy) { background: var(--surf
 body .tutor-prompt-option:hover,
 body .tutor-prompt-option.is-active { background: var(--surface-soft); }
 body .tutor-progress__stats { gap: 16px; }
-body .tutor-progress__stats > div { padding: 20px; border: 1px solid var(--ah-line); border-radius: 16px; background: var(--ah-surface); }
+body .tutor-progress__stats > div { padding: 20px; border: 1px solid var(--ah-line); border-radius: var(--r-lg); background: var(--ah-surface); }
 body .tutor-progress__stats strong { font-family: var(--ah-font-display); }
 body :is(.student-chat__layout, .rating-table, .social-empty, .social-loading),
 body .rating-successes__grid article {
   border-color: var(--ah-line);
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background: var(--ah-surface);
   box-shadow: none;
 }

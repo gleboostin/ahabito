@@ -29,7 +29,6 @@ body :is(.page-heading h1, .section-intro__copy h1, .subject-space__heading h1, 
   letter-spacing: -.025em;
 }
 body .card-nav__link { font-size: 16px; font-weight: 500; }
-body .gooey-nav .nav-item { font-weight: 500; line-height: 1.25; }
 body .site-policy-footer { font-size: 13px; line-height: 1.6; }
 
 /* Keep the established home composition and logo, with calmer type. */
@@ -86,7 +85,6 @@ body .admin-page :is(input, textarea, select) { font-size: 16px; }
 body .admin-page .admin-eyebrow { font-size: 13px; font-weight: 500; letter-spacing: .035em; }
 
 @media (max-width: 767px) {
-  body .gooey-nav .nav-item { font-size: 12px; }
   body.is-today .mentor-home .home-search-prompt,
   body.is-today .mentor-home .study-search input { font-size: 16px; }
   body.is-today :is(.about-intro p, .about-tool p) { font-size: 15px; }
@@ -94,8 +92,6 @@ body .admin-page .admin-eyebrow { font-size: 13px; font-weight: 500; letter-spac
   body .registration-quiz .quiz-stage h1 { font-size: 28px; }
 }
 @media (max-width: 359px) {
-  /* Five navigation labels must fit a 320px screen without horizontal scroll. */
-  body .gooey-nav .nav-item { font-size: 11.5px; }
   body .account-auth-page .account-auth-card h1,
   body .registration-quiz .quiz-stage h1 { font-size: 26px; }
 }

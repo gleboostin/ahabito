@@ -90,7 +90,32 @@ function ExamCard({ exam }) {
   </a>;
 }
 
+// Narrow screens get a short search hint, so it never breaks off mid-word.
+const SEARCH_HINT = "Тема или условие задачи — например, квадратные уравнения";
+const SEARCH_HINT_SHORT = "Тема или условие задачи";
+const SEARCH_HINT_TINY = "Тема или задача";
+const NARROW = "(max-width: 560px)";
+const TINY = "(max-width: 359px)";
+function useSearchHint() {
+  const pick = () => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return SEARCH_HINT;
+    if (window.matchMedia(TINY).matches) return SEARCH_HINT_TINY;
+    return window.matchMedia(NARROW).matches ? SEARCH_HINT_SHORT : SEARCH_HINT;
+  };
+  const [hint, setHint] = useState(pick);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return undefined;
+    const queries = [window.matchMedia(NARROW), window.matchMedia(TINY)];
+    const update = () => setHint(pick());
+    update();
+    queries.forEach(query => query.addEventListener?.("change", update));
+    return () => queries.forEach(query => query.removeEventListener?.("change", update));
+  }, []);
+  return hint;
+}
+
 function Home({ prompt = 'Какую тему разобрать?', initialQuery = '', homeData = {}, adaptiveApi, adaptiveUserId }) {
+  const searchHint = useSearchHint();
   const root = useRef(null);
   const subjects = homeData.subjects?.length ? homeData.subjects : fallbackSubjects;
   const current = homeData.currentLesson;
@@ -132,7 +157,7 @@ function Home({ prompt = 'Какую тему разобрать?', initialQuery
       <form id="home-search-form" className="ah-home__search ah-search" role="search" aria-label="Разбор темы">
         <label className="home-search-prompt" htmlFor="home-search-input">{prompt}</label>
         <Icon name="search" className="ah-search__icon" />
-        <input id="home-search-input" name="query" maxLength={2000} type="search" autoComplete="off" enterKeyHint="search" placeholder="Тема или условие задачи — например, квадратные уравнения" defaultValue={initialQuery} />
+        <input id="home-search-input" name="query" maxLength={2000} type="search" autoComplete="off" enterKeyHint="search" placeholder={searchHint} defaultValue={initialQuery} />
         <button type="submit" className="ah-search__submit" aria-label="Разобрать тему"><Icon name="arrow" /></button>
       </form>
       <div className="ah-dash__stats" aria-label="Твои показатели">

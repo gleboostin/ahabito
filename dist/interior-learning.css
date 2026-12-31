@@ -9,7 +9,7 @@ body:not(.is-today) .lesson-page { background: transparent; }
 /* A selection re-render must not restart CSS entrances on the reading surface. */
 body.is-lesson .lesson-main > * { animation: none; }
 body:not(.is-today) .lesson-page :is(.lesson-top, .lesson-progress-row) { max-width: 820px; }
-body:not(.is-today) .lesson-page .lesson-progress { height: 4px; background: rgb(23 25 29 / .1); box-shadow: none; }
+body:not(.is-today) .lesson-page .lesson-progress { height: 4px; background: var(--c-line-strong); box-shadow: none; }
 body:not(.is-today) .lesson-page .lesson-progress > span { background: var(--ink); box-shadow: none; }
 body:not(.is-today) .lesson-page .lesson-step-label { color: var(--muted); font-weight: 550; }
 body:not(.is-today) .lesson-page .lesson-top .icon-button {

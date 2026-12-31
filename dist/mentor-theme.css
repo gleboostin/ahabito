@@ -45,17 +45,6 @@ h1, h2, h3 { font-weight: 750; }
 .card-nav__link { font-size: 15px; font-weight: 650; }
 .site-header { background: rgb(225 226 230 / .7); border-bottom: 1px solid var(--mentor-border); }
 
-/* A quiet floating dock matches the glass panels without competing with the lesson. */
-.gooey-nav__stage {
-  border-radius: 100px; padding: 6px; border-color: var(--mentor-border);
-  background: rgb(247 247 248 / .91); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 10px 35px -17px rgb(23 25 29 / .3);
-}
-.gooey-nav__fallback, .gooey-nav .nav-item { border-radius: 100px; }
-.gooey-nav__fallback { background: linear-gradient(120deg, var(--c-ink), var(--c-ink-2)); }
-.gooey-nav .nav-item { font-weight: 600; }
-.gooey-nav .nav-item.active, .gooey-nav .nav-item[aria-current="page"] { color: var(--c-surface); background: var(--ink); }
-.gooey-nav.has-gooey-fallback .nav-item.active, .gooey-nav.has-gooey-fallback .nav-item[aria-current="page"] { background: transparent; }
 
 /* Home: one centered column for the illustration, title and search. */
 .is-today .workspace.editorial-workspace main { max-width: 1280px; padding: 20px 42px 50px; }
@@ -162,15 +151,12 @@ dialog { border-radius: 28px; border-color: var(--mentor-border); box-shadow: 0 
   .mentor-home.editorial-home .home-search.study-search { min-height: 62px; margin-top: 22px; padding: 7px 8px 7px 19px; gap: 10px; }
   .mentor-home .study-search input { font-size: 16px; }
   .mentor-home .home-search-submit { width: 44px; height: 44px; flex-basis: 44px; }
-  .gooey-nav__stage { height: 72px; }
-  .gooey-nav .nav-item { font-size: 11px; }
 }
 @media (max-width: 360px) {
   .is-today .workspace.editorial-workspace main { padding-inline: 16px; }
   .mentor-home .study-session { padding: 22px; }
   .mentor-home .study-session h2 { font-size: 25px; }
   .mentor-home .study-search input { font-size: 14px; }
-  .gooey-nav .nav-item { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mentor-hero-art img { animation: none; }

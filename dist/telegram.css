@@ -25,7 +25,7 @@
 .telegram-mini-app .skip-link:focus { top: calc(16px + var(--app-safe-top)); }
 
 @media (max-width: 767px) {
-  .telegram-mini-app .mobile-nav.gooey-nav {
+  .telegram-mini-app .pill-nav {
     padding-left: calc(16px + var(--app-safe-left));
     padding-right: calc(16px + var(--app-safe-right));
     padding-bottom: max(12px, var(--app-safe-bottom));

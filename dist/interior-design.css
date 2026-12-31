@@ -89,8 +89,6 @@ body:not(.is-today) :is(button, a, summary, input, select, textarea):focus-visib
 body:not(.is-today):not(.is-onboarding) .card-nav__panel { border-bottom: 1px solid var(--mentor-border); background: rgb(225 226 230 / .8); box-shadow: none; }
 body:not(.is-today) .site-header { background: var(--cream); border-bottom: 1px solid var(--line); }
 body:not(.is-today):not(.is-onboarding) .site-header { background: rgb(225 226 230 / .8); border-bottom-color: var(--mentor-border); }
-body:not(.is-today) .gooey-nav__stage { border: 1px solid var(--mentor-border); background: rgb(247 247 248 / .97); box-shadow: 0 10px 35px -17px rgb(23 25 29 / .3); backdrop-filter: none; -webkit-backdrop-filter: none; }
-body:not(.is-today) .gooey-nav__fallback { background: var(--ink); }
 
 /* Subject selection sits above one current lesson, not inside a second card. */
 body:not(.is-today) .workspace .study-dashboard { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-bottom: 36px; }
@@ -318,10 +316,6 @@ body:not(.is-today) dialog { border: 1px solid var(--mentor-border); border-radi
   .card-nav__logo { grid-column: 1 / -1; grid-row: 1; }
   .card-nav__links--left { grid-column: 1; grid-row: 2; }
   .card-nav__links--right { grid-column: 2; grid-row: 2; }
-}
-@media (max-width: 767px) {
-  .gooey-nav__stage { height: 78px; }
-  .gooey-nav .nav-item { gap: 3px; padding-block: 4px; }
 }
 
 .account-study-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 28px; }

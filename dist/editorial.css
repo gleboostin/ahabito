@@ -35,7 +35,7 @@ html { scroll-padding-top: 24px; }
 .site-header { display: flex; align-items: center; justify-content: center; height: 80px; background: var(--cream); }
 .site-brand { display: block; position: relative; overflow: hidden; width: 222px; height: 56px; }
 /* Display the original supplied image, clipping only its generous empty margins. */
-.site-brand img { position: absolute; max-width: none; width: 248px; height: 124px; top: 50%; left: 50%; transform: translate(-50%, -50%); mix-blend-mode: darken; }
+.site-brand img { position: absolute; max-width: none; width: 248px; height: 124px; top: 50%; left: 50%; transform: translate(-50%, -50%); mix-blend-mode: normal; }
 .page-heading { margin-bottom: 28px; }
 .page-heading h1 { font-size: clamp(28px, 3.4vw, 36px); font-weight: 600; letter-spacing: normal; line-height: 1.25; }
 .page-heading p { font-size: 16px; color: var(--muted); max-width: 720px; line-height: 1.6; }

@@ -59,12 +59,13 @@
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px;
   --s-6: 24px; --s-7: 32px; --s-8: 40px; --s-9: 56px; --s-10: 72px;
 
-  --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-xl: 28px; --r-pill: 999px;
+  /* Radius: 8 for controls, 12 for cards, 16 for large panels. */
+  --r-sm: 8px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px; --r-pill: 999px;
 
-  /* Depth: offset + soft blur, tinted with the navy ink. */
-  --sh-1: 0 1px 2px rgb(26 32 64 / .05), 0 1px 1px rgb(26 32 64 / .03);
-  --sh-2: 0 1px 2px rgb(26 32 64 / .04), 0 8px 24px -12px rgb(26 32 64 / .16);
-  --sh-3: 0 2px 4px rgb(26 32 64 / .04), 0 18px 40px -18px rgb(26 32 64 / .24);
+  /* Depth: card borders do the work; shadows stay faint, tinted with the navy ink. */
+  --sh-1: none;
+  --sh-2: 0 1px 2px rgb(26 32 64 / .04), 0 6px 16px -10px rgb(26 32 64 / .12);
+  --sh-3: 0 2px 4px rgb(26 32 64 / .04), 0 12px 28px -16px rgb(26 32 64 / .18);
   --sh-primary: none;
 
   --ease-out: cubic-bezier(.23, 1, .32, 1);
@@ -143,7 +144,7 @@
   --hero-a: #161d38; --hero-b: #131829; --hero-glow: #24306a; --hero-edge: #2a3466;
   --grid-line: transparent;
   --art-shadow: rgb(0 0 0 / .45);
-  --sh-1: 0 1px 2px rgb(0 0 0 / .35);
+  --sh-1: none;
   --sh-2: 0 1px 2px rgb(0 0 0 / .3), 0 10px 28px -12px rgb(0 0 0 / .6);
   --sh-3: 0 2px 4px rgb(0 0 0 / .3), 0 20px 44px -18px rgb(0 0 0 / .7);
   --sh-primary: none;
@@ -182,7 +183,7 @@
   --hero-a: #161d38; --hero-b: #131829; --hero-glow: #24306a; --hero-edge: #2a3466;
   --grid-line: transparent;
   --art-shadow: rgb(0 0 0 / .45);
-  --sh-1: 0 1px 2px rgb(0 0 0 / .35);
+  --sh-1: none;
   --sh-2: 0 1px 2px rgb(0 0 0 / .3), 0 10px 28px -12px rgb(0 0 0 / .6);
   --sh-3: 0 2px 4px rgb(0 0 0 / .3), 0 20px 44px -18px rgb(0 0 0 / .7);
   --sh-primary: none;
@@ -540,6 +541,19 @@ body .workspace.editorial-workspace main {
   body .pill-nav__indicator { background: var(--c-primary); }
   body .pill-nav__item { color: var(--c-ink-2); }
   body .pill-nav__item[aria-current="page"] { color: var(--c-on-primary); }
+  body .pill-nav__stage { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* One line per label, so every tab keeps the same icon and text position. */
+  body .pill-nav__item { justify-content: center; gap: 4px; padding-inline: 0; }
+  body .pill-nav__label { display: block; min-height: 0; max-width: 100%; overflow: hidden; line-height: 1.2; letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 420px) {
+  body .pill-nav__item { font-size: 11px; }
+}
+@media (max-width: 359px) {
+  body .pill-nav__item { font-size: 10px; }
+  body .pill-nav__label { letter-spacing: -.02em; }
+  body .pill-nav { padding-inline: 6px; }
+  body .pill-nav__links { gap: 0; }
 }
 
 /* --------------------------------------------------------------------------
@@ -682,7 +696,7 @@ body .ah-subject {
 body .ah-subject--geometry { --tone: var(--c-geometry); --tone-soft: var(--c-geometry-soft); --tone-ink: var(--c-geometry-ink); }
 @media (hover: hover) {
   body .ah-subject:hover { transform: translateY(-2px); box-shadow: var(--sh-2); border-color: var(--c-line-strong); }
-  body .ah-subject:hover .ah-subject__art { transform: translateY(-4px) rotate(-2deg); }
+  body .ah-subject:hover .ah-subject__art { transform: none; }
 }
 body .ah-subject::before { content: none; }
 body .ah-subject > * { position: relative; z-index: 1; }
@@ -1454,3 +1468,9 @@ body .rating-successes__progress progress::-moz-progress-bar { background: var(-
 
 /* Chat and admin labels follow the no-eyebrow rule: sentence case, muted. */
 body :is(.student-chat, .admin-panel, .admin-page) :is(.eyebrow, [class*="eyebrow"], [class*="kicker"]) { text-transform: none; letter-spacing: 0; color: var(--c-muted); font-size: var(--t-sm); font-weight: 650; }
+
+/* --------------------------------------------------------------------------
+   Radius scale: 8 for controls and small labels, 12 for cards.
+   -------------------------------------------------------------------------- */
+body :is(.toast, .lesson-step-label) { border-radius: var(--r-md); }
+body :is(.learning-group-card, .card-nav__bar, .recap-intro, .recap-topic, .dialog-icon) { border-radius: var(--r-lg); }

@@ -218,17 +218,11 @@ button, a, summary { touch-action: manipulation; }
 .adaptive-result-metrics > div:first-child { background: var(--play-indigo-tint); border-color: var(--c-primary-soft); box-shadow: 0 3px 0 var(--c-primary-soft); }
 .assessment-note, .adaptive-scope-note { border: 1px solid var(--c-surface-3); border-radius: 17px; background: var(--c-primary-soft); }
 
-/* Frame the gooey indicator, but leave its geometry and canvas untouched. */
 .desktop-nav { gap: 11px; }
 .desktop-nav .nav-item { min-height: 53px; border: 2px solid transparent; border-radius: 16px; font-weight: 800; }
 .desktop-nav .nav-item .icon { width: 22px; height: 22px; stroke-width: 2; }
 .desktop-nav .nav-item.active { border-color: var(--c-primary-soft); color: var(--ink); background: var(--play-indigo-tint); box-shadow: 0 2px 0 var(--c-primary-soft); }
 .desktop-nav .nav-item:not(.active):hover { background: var(--cream); border-color: var(--line); }
-.gooey-nav__stage { border-width: 2px; border-color: var(--c-line); box-shadow: 0 3px 0 var(--c-line), 0 9px 24px rgb(var(--ink-rgb) / .055); }
-.gooey-nav .nav-item { font-weight: 700; }
-.gooey-nav .nav-item > .icon { stroke-width: 2.1; }
-.gooey-nav .nav-item:active > .icon { transform: translateY(2px); }
-.gooey-nav .nav-item > .icon { transition: transform .12s ease; }
 .nav-count { font-weight: 800; }
 #leave-dialog { border: 2px solid var(--play-edge); border-radius: 25px; box-shadow: 0 6px 0 var(--c-line), 0 24px 90px rgb(var(--ink-rgb) / .18); }
 #leave-dialog h2 { font-weight: 800; }
@@ -270,10 +264,10 @@ button, a, summary { touch-action: manipulation; }
 
 @media (prefers-reduced-motion: reduce) {
   .button, .icon-button, .answer-options .answer-option, .setup-quiz .quiz-answer,
-  .class-card, .topic-card-shell, .gooey-nav .nav-item > .icon, .course-feedback,
+  .class-card, .topic-card-shell, .course-feedback,
   .recap-feedback, .answer-feedback { animation: none !important; transition: none !important; }
   .button:hover:not(:disabled), .button:active:not(:disabled), .icon-button:active,
   .answer-options .answer-option:hover:not(:disabled), .answer-options .answer-option:active:not(:disabled),
   .setup-quiz .quiz-answer:hover:not(:disabled), .setup-quiz .quiz-answer:active:not(:disabled),
-  .class-card:hover, .class-card:active, .gooey-nav .nav-item:active > .icon { transform: none !important; }
+  .class-card:hover, .class-card:active { transform: none !important; }
 }

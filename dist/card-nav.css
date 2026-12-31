@@ -41,7 +41,7 @@
   height: 110px;
   max-width: none;
   transform: translate(-50%, -50%);
-  mix-blend-mode: darken;
+  mix-blend-mode: normal;
 }
 .card-nav__links {
   display: grid;

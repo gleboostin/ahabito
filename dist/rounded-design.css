@@ -32,7 +32,7 @@ body :is(
   .admin-panel, .admin-metric, .admin-confirm, .admin-message,
   .subject-section-block, .subject-catalog, .subject-material,
   .tutor-composer, .tutor-prompt-menu, .tutor-message--user, .tutor-lesson,
-  .gooey-nav__stage, .card-nav__panel, dialog
+  .card-nav__panel, dialog
 ) {
   border-radius: var(--radius-card) !important;
 }
@@ -48,7 +48,7 @@ body.is-today .home-search-submit {
 body :is(.tutor-prompt-option, .tutor-lesson button, .home-lesson-continue,
   .grade-tabs, .grade-tab, .curriculum-chapter > summary, .topic-card-shell,
   .course-outline, .account-auth-card, .onboarding-card, .admin-panel,
-  .subject-material, .subject-catalog, .card-nav__panel, .gooey-nav__stage) {
+  .subject-material, .subject-catalog, .card-nav__panel) {
   border-radius: var(--radius-card) !important;
 }
 body .tutor-prompt-menu { border-radius: 18px !important; }
