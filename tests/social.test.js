@@ -225,3 +225,16 @@ test('a repeated send with the same client id stores one message and the counter
     assert.equal(read.data.contacts.find(item=>item.id===sender.id).unread,0);
   }finally{db.close();}
 });
+
+test('teacher accounts never appear in the student rating',async()=>{
+  const db=createD1();
+  try{
+    const learner=addUser(db,{id:'student_00000101',username:'rated_learner'});
+    addUser(db,{id:'student_00000102',username:'rated_teacher'});
+    db.sqlite.prepare("UPDATE users SET registration_type='teacher' WHERE id=?").run('student_00000102');
+    const result=await call(db,'/api/rating',{user:learner});
+    assert.equal(result.response.status,200);
+    assert.deepEqual(result.data.rankings.map(row=>row.username),['rated_learner']);
+    assert.equal(result.data.total,1);
+  }finally{db.close();}
+});

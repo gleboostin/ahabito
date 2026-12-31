@@ -459,7 +459,7 @@ async function rating(env, { user, now }) {
       FROM users u
       LEFT JOIN progress p ON p.user_id=u.id
       LEFT JOIN progress_summaries s ON s.user_id=p.user_id AND s.progress_revision=p.revision AND s.validator_version=?
-      WHERE u.role='student' AND u.status='active' AND u.username IS NOT NULL
+      WHERE u.role='student' AND COALESCE(u.registration_type,'student')='student' AND u.status='active' AND u.username IS NOT NULL
         AND (p.user_id IS NULL OR s.user_id IS NOT NULL)
     ), ranked AS (
       SELECT id,username,display_name,created_at,COALESCE(completed_count,0) AS completed_count,
