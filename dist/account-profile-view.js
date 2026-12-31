@@ -1,3 +1,5 @@
+import { achievements as allAchievements, readStrengths, readAbout, strengthLabel, strongSubjects } from './achievements.js';
+
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0 ? value : 0;
 const svg = body => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -106,6 +108,33 @@ function currentStudy(state, lessons) {
   return `<section class="acc-continue" aria-label="Незавершённый урок"><div><span>${pending.subject === 'geometry' ? 'Геометрия' : 'Алгебра'} · ${esc(pending.grade)} класс</span><h3>${esc(pending.title)}</h3></div><button type="button" class="button button-primary" data-lesson="${esc(pending.id)}">Продолжить</button></section>`;
 }
 
+/** Achievements as cards: earned ones first, the rest with their real progress. */
+export function achievementsView(state = {}, lessons = [], stats = {}) {
+  const items = allAchievements(state, lessons, stats);
+  const earned = items.filter(item => item.earned);
+  const ordered = [...earned, ...items.filter(item => !item.earned)];
+  return `<section class="acc-section" aria-labelledby="account-achievements-title" data-motion-item>
+      <div class="acc-section__heading"><h2 id="account-achievements-title">Достижения</h2><span>${earned.length} из ${items.length}</span></div>
+      <ul class="acc-badges">${ordered.map(item => `<li class="acc-badge ${item.earned ? 'is-earned' : 'is-locked'}" data-achievement="${esc(item.id)}"><span class="acc-badge__mark" aria-hidden="true">${item.earned ? '✓' : ''}</span><span class="acc-badge__copy"><strong>${esc(item.name)}</strong><small>${item.earned ? 'Получено' : item.target > 1 ? `${item.value} из ${item.target} · ${esc(item.detail)}` : esc(item.detail)}</small></span>${!item.earned && item.target > 1 ? `<span class="acc-badge__bar" aria-hidden="true"><i style="width:${Math.round(item.value / item.target * 100)}%"></i></span>` : ''}</li>`).join('')}</ul>
+    </section>`;
+}
+
+/** «В чём я хорош»: the learner's own tags and note, plus strengths shown by progress. */
+export function strengthsView(profile = null, state = {}, lessons = [], { editable = true } = {}) {
+  const tags = readStrengths(profile?.strengths), about = readAbout(profile?.about);
+  const proven = strongSubjects(state, lessons).map(subject => subject === 'algebra' ? 'Алгебра' : 'Геометрия');
+  const empty = !tags.length && !about && !proven.length;
+  return `<section class="acc-section acc-strengths" aria-labelledby="account-strengths-title" data-motion-item>
+      <div class="acc-section__heading"><h2 id="account-strengths-title">В чём я хорош</h2>${editable && profile ? '<a href="#settings">Изменить</a>' : ''}</div>
+      <div class="acc-strengths__card">
+        ${about ? `<p class="acc-strengths__about">${esc(about)}</p>` : ''}
+        ${tags.length ? `<ul class="acc-tags" aria-label="Сильные темы">${tags.map(id => `<li>${esc(strengthLabel(id))}</li>`).join('')}</ul>` : ''}
+        ${proven.length ? `<p class="acc-strengths__proven"><span>Подтверждено уроками:</span> ${proven.map(esc).join(', ')}</p>` : ''}
+        ${empty ? `<p class="acc-strengths__empty">Отметь темы, которые даются легко, и добавь пару слов о себе.</p>${editable && profile ? '<a class="button button-ghost" href="#settings">Заполнить</a>' : ''}` : ''}
+      </div>
+    </section>`;
+}
+
 function subjectRows(state, lessons, grade) {
   const done = lesson => Number.isFinite(state.progress?.[lesson.id]?.completedAt) && state.progress[lesson.id].completedAt > 0;
   return ['algebra', 'geometry'].map(subject => {
@@ -126,16 +155,6 @@ export function renderAccountProfile(state, stats = {}, lessons = [], { signedIn
   const profile = state.learner?.profile || null;
   const due = Array.isArray(stats.due) ? stats.due.length : 0;
   const streak = nonnegative(stats.streak), xp = nonnegative(state.xp);
-  const activity = new Set(Array.isArray(state.activity) ? state.activity : []).size;
-  const achievements = [
-    { name:'Первый урок', earned:completed > 0 },
-    { name:'7 дней подряд', earned:streak >= 7 },
-    { name:'15 дней занятий', earned:activity >= 15 },
-    { name:'30 дней занятий', earned:activity >= 30 },
-    { name:'10 тем пройдено', earned:completed >= 10 },
-    { name:'Первое повторение', earned:lessons.some(lesson => nonnegative(state.progress?.[lesson.id]?.reviewCount) > 0) },
-  ];
-  const earned = achievements.filter(item => item.earned);
   return `<div class="account-profile acc">
     <header class="acc-top" data-motion-item>
       <div id="account-identity-root" class="acc-top__who">${accountHeroIdentity({ user, profile, grade, sync })}</div>
@@ -156,10 +175,8 @@ export function renderAccountProfile(state, stats = {}, lessons = [], { signedIn
       <div class="acc-section__heading"><h2 id="account-subjects-title">Предметы</h2><a href="#classes">Все уроки</a></div>
       <div class="acc-subjects">${subjectRows(state, lessons, grade)}</div>
     </section>
-    <section class="acc-section" aria-labelledby="account-achievements-title" data-motion-item>
-      <div class="acc-section__heading"><h2 id="account-achievements-title">Достижения</h2><span>${earned.length} из ${achievements.length}</span></div>
-      <ul class="acc-badges">${achievements.map(item => `<li class="${item.earned ? 'is-earned' : 'is-locked'}" title="${item.earned ? 'Получено' : 'Ещё не получено'}">${item.name}</li>`).join('')}</ul>
-    </section>
+    ${state.learner?.onboarded ? strengthsView(profile, state, lessons) : ''}
+    ${achievementsView(state, lessons, stats)}
     <section class="acc-section" aria-labelledby="account-settings-title" data-motion-item>
       <div class="acc-section__heading"><h2 id="account-settings-title">Настройки</h2></div>
       <nav class="acc-list" aria-label="Настройки аккаунта">

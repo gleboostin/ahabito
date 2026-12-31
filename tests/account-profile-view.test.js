@@ -12,8 +12,9 @@ test('account overview derives completed lessons from known curriculum without c
   assert.match(html, /<span>Очков опыта<\/span><strong data-count-up="40">40<\/strong>/);
   assert.match(html, /2 дня подряд/);
   assert.match(html, /Тем к повторению: 1/);
-  assert.equal((html.match(/class="is-earned"/g) || []).length, 1);
-  assert.equal((html.match(/class="is-locked"/g) || []).length, 5);
+  assert.equal((html.match(/class="acc-badge is-earned"/g) || []).length, 1);
+  assert.equal((html.match(/class="acc-badge is-locked"/g) || []).length, 9);
+  assert.match(html, /data-achievement="first-lesson"/);
   assert.match(html, /Прогресс сохраняется в аккаунте/);
   assert.match(html, /data-account-period="7" aria-pressed="true"/);
   assert.equal(JSON.stringify({ state, stats }), before);

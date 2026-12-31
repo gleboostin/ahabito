@@ -86,10 +86,27 @@ body .acc-subject__bar i { display: block; height: 100%; border-radius: inherit;
 body .acc-subject--geometry .acc-subject__bar i { background: var(--c-geometry); }
 body .acc-subject > b { flex: none; min-width: 44px; color: var(--c-ink); font: 800 var(--t-md)/1 var(--f-ui); text-align: right; font-variant-numeric: tabular-nums; }
 
-body .acc-badges { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
-body .acc-badges li { padding: 8px 14px; border: 1px solid var(--c-line); border-radius: var(--r-pill); color: var(--c-muted); background: var(--c-surface); font-size: var(--t-sm); font-weight: 600; }
-body .acc-badges li.is-earned { border-color: transparent; color: var(--c-success); background: var(--c-success-soft); }
-body .acc-badges li.is-earned::before { content: "✓ "; }
+/* Achievements: earned first, the rest show how far along they are. */
+body .acc-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+body .acc-badge { position: relative; display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-3) var(--s-4) var(--s-4); border: 1px solid var(--c-line); border-radius: var(--r-lg); background: var(--c-surface); }
+body .acc-badge__mark { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border: 1.5px dashed var(--c-line-strong); border-radius: 50%; color: var(--c-success); font: 800 var(--t-sm)/1 var(--f-ui); }
+body .acc-badge__copy { display: grid; min-width: 0; gap: 2px; }
+body .acc-badge__copy strong { color: var(--c-ink); font: 750 var(--t-sm)/1.3 var(--f-ui); }
+body .acc-badge__copy small { color: var(--c-muted); font-size: var(--t-xs); line-height: 1.4; }
+body .acc-badge.is-earned { border-color: transparent; background: var(--c-success-soft); }
+body .acc-badge.is-earned .acc-badge__mark { border: 0; color: var(--c-on-primary); background: var(--c-success); }
+body .acc-badge.is-locked .acc-badge__copy strong { color: var(--c-ink-2); }
+body .acc-badge__bar { position: absolute; right: var(--s-4); bottom: var(--s-2); left: calc(var(--s-4) + 28px + var(--s-3)); height: 3px; overflow: hidden; border-radius: var(--r-pill); background: var(--c-surface-3); }
+body .acc-badge__bar i { display: block; height: 100%; border-radius: inherit; background: var(--c-primary); }
+
+/* «В чём я хорош» */
+body .acc-strengths__card { display: grid; gap: var(--s-3); padding: var(--s-4) var(--s-5); border: 1px solid var(--c-line); border-radius: var(--r-lg); background: var(--c-surface); }
+body .acc-strengths__card > .button { justify-self: start; }
+body .acc-strengths__about { margin: 0; color: var(--c-ink); font-size: var(--t-base); line-height: 1.55; overflow-wrap: anywhere; }
+body .acc-tags { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+body .acc-tags li { padding: 6px 12px; border-radius: var(--r-pill); color: var(--c-primary-press); background: var(--c-primary-soft); font-size: var(--t-sm); font-weight: 650; }
+body .acc-strengths__proven, body .acc-strengths__empty { margin: 0; color: var(--c-muted); font-size: var(--t-sm); line-height: 1.5; }
+body .acc-strengths__proven span { color: var(--c-ink-2); font-weight: 650; }
 
 /* Settings list: one card of rows */
 body .acc-list { display: grid; overflow: hidden; border: 1px solid var(--c-line); border-radius: var(--r-lg); background: var(--c-surface); box-shadow: var(--sh-1); }

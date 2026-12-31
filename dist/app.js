@@ -1185,7 +1185,7 @@ document.addEventListener('click', (event) => {
 function saveProfileSettings(form) {
   const result=profileFromSettings(new FormData(form),state.learner.profile||{});
   if(result.error){
-    const typed=Object.fromEntries(new FormData(form));
+    const typed={...Object.fromEntries(new FormData(form)),strengths:new FormData(form).getAll('strengths')};
     root.innerHTML=profileSettingsView({...state.learner,profile:{...state.learner.profile,...typed,grade:Number(typed.grade)||null}},result);
     root.querySelector(`[name="${result.field}"]`)?.focus();
     return;

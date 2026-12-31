@@ -1,6 +1,7 @@
 import { shortenAdaptiveDraft, restoreAdaptiveResult, getAdaptiveState, evaluateAdaptive } from './adaptive.js';
 import { buildPersonalPlan, buildSubjectPlans } from './personal-plan.js';
 import { LESSON_DURATION_LABEL } from './learning-format.js';
+import { readStrengths, readAbout } from './achievements.js';
 
 export const GOALS = [
   { id: 'understand', label: 'Понять сложные темы', description: 'Разобраться в теории и научиться решать задачи.' },
@@ -135,8 +136,10 @@ function readProfile(profile) {
     || typeof profile.country !== 'string') return null;
   const name = cleanText(profile.name, 40);
   if (!name) return null;
+  const strengths = readStrengths(profile.strengths), about = readAbout(profile.about);
   return { name, grade: profile.grade, country: cleanText(profile.country, 60), goal: profile.goal, focus: profile.focus,
-    ...(validBirthDate(profile.birthDate) ? {birthDate:profile.birthDate} : {}) };
+    ...(validBirthDate(profile.birthDate) ? {birthDate:profile.birthDate} : {}),
+    ...(strengths.length ? { strengths } : {}), ...(about ? { about } : {}) };
 }
 
 export function readLearner(raw, fallbackGrade = 7) {

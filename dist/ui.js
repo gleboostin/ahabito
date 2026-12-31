@@ -1,3 +1,4 @@
+import { achievements } from './achievements.js';
 import { learnerTheory } from './learner-guides.js';
 import { lessonText } from './content-copy.js';
 import { getLearningPlan } from './learner.js';
@@ -201,7 +202,9 @@ export function progressView(state, stats, lessons) {
   const completed = lessons.filter(l=>state.progress[l.id]?.completedAt);
   const mastered = completed.filter(l=>lessonReady(state.progress[l.id],l)).length;
   const dueCount = stats.due?.length ?? 0;
-  const badges=[{icon:'flag',name:'Первый урок',desc:'Заверши первый урок',done:completed.length>0},{icon:'fire',name:'Три дня подряд',desc:'Занимайся 3 дня подряд',done:stats.streak>=3},{icon:'review',name:'Первое повторение',desc:'Повтори тему в назначенный день',done:Object.values(state.progress).some(p=>p.reviewCount>0)}];
+  // The same achievements as on #account, so both pages always agree.
+  const badgeIcons={'first-lesson':'flag','lessons-10':'book','lessons-25':'book','tasks-50':'check','streak-7':'fire','days-30':'clock','first-review':'review','durable-5':'star','strong-algebra':'trophy','strong-geometry':'trophy'};
+  const badges=achievements(state,lessons,stats).map(item=>({icon:badgeIcons[item.id]||'star',name:item.name,desc:item.detail,done:item.earned}));
   return `<section class="section-intro section-intro--progress"><div class="section-intro__copy"><div><h1>Прогресс</h1><p>Результаты занятий</p></div><a href="#plan" class="text-link">Учебный план ${icon('arrow')}</a></div>${sectionArtwork('progress')}</section>
   <section class="profile-stats"><div><strong>${state.xp}</strong><span>очков опыта</span></div><div>${icon('book')}<strong>${mastered}</strong><span>тем закреплено</span></div><div>${icon('fire')}<strong>${stats.streak}</strong><span>${daysLabel(stats.streak)} подряд</span></div></section>
   <section class="review-banner progress-review"><div><h2>Повторение</h2><p>${dueCount ? `К повторению: ${dueCount} ${plural(dueCount,'тема','темы','тем')}.` : completed.length ? 'На сегодня повторений нет. Можно потренироваться по пройденным темам.' : 'Здесь появятся задания по пройденным темам.'}</p></div><a class="button button-primary" href="#review">Открыть повторение ${icon('arrow')}</a></section>

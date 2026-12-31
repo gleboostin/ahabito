@@ -318,7 +318,7 @@ async function launch(raw, hash = '#today', writable = true, reducedMotion = tru
     addEventListener(name, fn) { events.document[name] = fn; },
   };
   nav.ownerDocument=document;
-  globalThis.FormData = class { constructor(form) { this.data = new Map(Object.entries(form.data)); } has(k) { return this.data.has(k); } get(k) { return this.data.get(k); } [Symbol.iterator]() { return this.data[Symbol.iterator](); } };
+  globalThis.FormData = class { constructor(form) { this.data = new Map(Object.entries(form.data)); } has(k) { return this.data.has(k); } get(k) { const v = this.data.get(k); return Array.isArray(v) ? v[0] : v; } getAll(k) { const v = this.data.get(k); return v === undefined ? [] : Array.isArray(v) ? v : [v]; } [Symbol.iterator]() { return [...this.data].flatMap(([k, v]) => Array.isArray(v) ? v.map(item => [k, item]) : [[k, v]])[Symbol.iterator](); } };
   await import(`../dist/app.js?flow-test=${++instance}`);
   let bootTimeout;
   try {
@@ -1856,4 +1856,31 @@ test('settings explain a wrong answer under its field and keep the profile uncha
   await app.submitSettings({name:'Алия',grade:'8',goal:'understand',focus:'both',country:'',birthDate:'2024-01-01'});
   assert.match(app.html(),/id="settings-birthDate-error">/);
   assert.equal(app.accountCache().state.learner.profile.grade,8);
+});
+
+test('strengths and a short note chosen in #settings are saved with the account and shown on #account', async()=>{
+  const user={id:'strengths-settings',username:'aliya',displayName:'Алия',hasPassword:true,status:'active',role:'student'};
+  let app=await launch(null,'#settings',true,true,null,user,{state:freeChoiceLearner(8)});
+  assert.match(app.html(),/<legend>В чём я хорош<\/legend>/);
+  assert.doesNotMatch(app.html(),/name="strengths" value="fractions" checked/);
+  const base={name:'Алия',grade:'8',goal:'understand',focus:'both',country:'',birthDate:''};
+  // Too many tags, and a phone number in the note, are explained under their fields.
+  await app.submitSettings({...base,strengths:['fractions','olympiad','proofs','triangles','functions','mental-math']});
+  assert.match(app.html(),/id="settings-strengths-error">Выбери не больше 5 тем\./);
+  assert.match(app.html(),/name="strengths" value="mental-math" checked/,'the choice survives the error');
+  await app.submitSettings({...base,strengths:['fractions'],about:'пиши мне +7 999 123 45 67'});
+  assert.match(app.html(),/id="settings-about-error">/);
+  await app.submitSettings({...base,strengths:['olympiad','fractions','not-a-tag'],about:'Люблю задачи на <движение>'});
+  assert.equal(location.hash,'#account');
+  const profile=app.accountCache().state.learner.profile;
+  assert.deepEqual(profile.strengths,['fractions','olympiad']);
+  assert.equal(profile.about,'Люблю задачи на <движение>');
+  await app.waitForAccountSave();
+  assert.deepEqual(app.cloudState().learner.profile.strengths,['fractions','olympiad'],'the server keeps the tags');
+  await wait(0);
+  const account=app.html()+app.main();
+  assert.match(account,/<h2 id="account-strengths-title">В чём я хорош<\/h2>/);
+  assert.match(account,/<li>Дроби<\/li><li>Олимпиадные задачи<\/li>/);
+  assert.match(account,/Люблю задачи на &lt;движение&gt;/);
+  assert.doesNotMatch(account,/<движение>/);
 });

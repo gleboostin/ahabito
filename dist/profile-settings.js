@@ -3,6 +3,10 @@ import { esc } from './ui.js';
 import { GOALS, FOCUSES } from './learner.js';
 import { registrationBirthBounds, exactAge, MIN_AGE, MAX_AGE } from './auth-validation.js';
 import { registrationFrame } from './account-auth-ui.js';
+import { STRENGTH_TAGS, MAX_STRENGTHS, MAX_ABOUT, readStrengths, readAbout } from './achievements.js';
+
+// Contacts and links do not belong in a note other learners may read.
+const CONTACT = /(?:https?:\/\/|www\.|@[a-z0-9_]{3,}|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|\+?\d[\d\s().-]{8,}\d|t\.me\/)/iu;
 
 const GRADES = [7, 8, 9, 10, 11];
 const radio = (name, value, label, checked, description = '') => `<label class="auth-choice"><input type="radio" name="${name}" value="${esc(value)}"${checked ? ' checked' : ''}><span><strong>${esc(label)}</strong>${description ? `<small>${esc(description)}</small>` : ''}</span></label>`;
@@ -19,6 +23,8 @@ export function profileSettingsView(learner, { error = '', field = '' } = {}) {
       <fieldset class="account-auth-field auth-field auth-grade" data-field="grade"><legend>Класс</legend><div class="auth-grade__options">${GRADES.map(grade => `<label><input type="radio" name="grade" value="${grade}"${profile.grade === grade ? ' checked' : ''}><span>${grade}</span></label>`).join('')}</div></fieldset>
       <fieldset class="account-auth-field auth-field auth-choices auth-choices--compact" data-field="goal"><legend>Цель</legend><div class="auth-choices__list">${GOALS.map(goal => radio('goal', goal.id, goal.label, profile.goal === goal.id)).join('')}</div></fieldset>
       <fieldset class="account-auth-field auth-field auth-choices auth-choices--compact" data-field="focus"><legend>Что изучать</legend><div class="auth-choices__list">${FOCUSES.map(focus => radio('focus', focus.id, focus.label, profile.focus === focus.id)).join('')}</div></fieldset>
+      <fieldset class="account-auth-field auth-field profile-strengths${invalid('strengths')}" data-field="strengths"><legend>В чём я хорош</legend><p class="account-auth-field-hint">До ${MAX_STRENGTHS} тем — они появятся в профиле.</p><div class="profile-strengths__list">${STRENGTH_TAGS.map(tag => `<label class="profile-tag"><input type="checkbox" name="strengths" value="${esc(tag.id)}"${readStrengths(profile.strengths).includes(tag.id) ? ' checked' : ''}><span>${esc(tag.label)}</span></label>`).join('')}</div>${message('strengths')}</fieldset>
+      <div class="account-auth-field auth-field${invalid('about')}" data-field="about"><label for="settings-about"><span>Коротко о себе</span> <small class="auth-optional">необязательно</small></label><textarea id="settings-about" name="about" rows="2" maxlength="${MAX_ABOUT}" placeholder="Например: люблю задачи на движение и объяснять решения"${field === 'about' ? ' aria-invalid="true" aria-describedby="settings-about-error"' : ''}>${esc(readAbout(profile.about))}</textarea><p class="account-auth-field-hint">Без фамилии, телефона, адреса и ссылок.</p>${message('about')}</div>
       <div class="account-auth-field auth-field" data-field="country"><label for="settings-country"><span>Страна или школьная программа</span> <small class="auth-optional">необязательно</small></label><input id="settings-country" name="country" type="text" maxlength="60" value="${esc(profile.country || '')}"></div>
       <div class="account-auth-field auth-field${invalid('birthDate')}" data-field="birthDate"><label for="settings-birthDate"><span>Дата рождения</span> <small class="auth-optional">необязательно</small></label><input id="settings-birthDate" name="birthDate" type="date" min="${bounds.min}" max="${bounds.max}" value="${esc(profile.birthDate || '')}"${field === 'birthDate' ? ' aria-invalid="true" aria-describedby="settings-birthDate-error"' : ''}>${message('birthDate')}</div>
       <div class="auth-step-actions"><a class="button button-ghost auth-step-back" href="#account">Отмена</a><button type="submit" class="button button-primary auth-submit">Сохранить</button></div>
@@ -39,8 +45,14 @@ export function profileFromSettings(fields, previous = {}) {
     if (age === null || age > MAX_AGE) return { error: 'Проверь дату рождения.', field: 'birthDate' };
     if (age < MIN_AGE) return { error: `Пользоваться Ahabito можно с ${MIN_AGE} лет.`, field: 'birthDate' };
   }
+  const chosen = fields.getAll ? fields.getAll('strengths').map(String) : [];
+  const strengths = readStrengths(chosen);
+  if (new Set(chosen).size > MAX_STRENGTHS) return { error: `Выбери не больше ${MAX_STRENGTHS} тем.`, field: 'strengths' };
+  const about = readAbout(get('about'));
+  if (CONTACT.test(about)) return { error: 'Убери контакты и ссылки: эту заметку видят в профиле.', field: 'about' };
   return { profile: { name, grade, country: get('country').slice(0, 60),
     goal: GOALS.some(item => item.id === goal) ? goal : previous.goal || 'understand',
     focus: FOCUSES.some(item => item.id === focus) ? focus : previous.focus || 'both',
-    ...(birthDate ? { birthDate } : {}) } };
+    ...(birthDate ? { birthDate } : {}),
+    ...(strengths.length ? { strengths } : {}), ...(about ? { about } : {}) } };
 }
