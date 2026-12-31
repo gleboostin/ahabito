@@ -270,6 +270,9 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
       draft='';selectedFile=null;threadError='';sent=true;replyingTo=null;editingId=null;setTyping(false);
       if(result.message.mine&&result.message.editedAt)render({keepScroll:true});
       const field=root.querySelector('#student-chat-message');if(field){field.value='';field.style.height='auto';}
+      // The thread is appended in place, so the sent file's chip has to go by hand.
+      root.querySelector('.chat-selected-file')?.remove();root.querySelector('.student-chat__composer')?.classList.remove('has-attachment');
+      const picker=root.querySelector('.student-chat__composer input[type="file"]');if(picker)picker.value='';
       if(submitButton)submitButton.disabled=true;
       await loadContacts({sidebarOnly:true});
     }catch(error){

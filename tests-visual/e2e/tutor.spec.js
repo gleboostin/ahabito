@@ -1,28 +1,7 @@
 // The AI tutor on a server with no model provider, as after `npm run dev`
 // without a key: the chat opens, explains itself and loses nothing.
 import { test, expect } from '@playwright/test';
-import { E2E_PASSWORD } from './accounts.js';
-
-const unique = prefix => `${prefix}_${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
-
-async function registerLearner(page) {
-  await page.goto('/#auth');
-  const screen = page.locator('[data-auth-screen]');
-  await screen.getByRole('tab', { name: 'Регистрация' }).click();
-  await screen.locator('label.auth-choice', { hasText: 'Ученик' }).click();
-  await screen.locator('#reg-username').fill(unique('tutor'));
-  await expect(screen.locator('[data-auth-username-status]')).toHaveText('Никнейм свободен');
-  await screen.locator('#reg-password').fill(E2E_PASSWORD);
-  await screen.getByRole('button', { name: 'Далее' }).click();
-  await screen.locator('.auth-grade__options label', { hasText: /^8$/ }).click();
-  await screen.locator('#reg-birthDate').fill('2011-04-12');
-  await screen.getByRole('button', { name: 'Далее' }).click();
-  await screen.locator('label.auth-choice', { hasText: 'Готовиться к экзаменам' }).click();
-  await screen.locator('#reg-source').selectOption('school');
-  await screen.getByRole('button', { name: 'Зарегистрироваться' }).click();
-  await page.getByRole('link', { name: 'Пройти позже' }).click();
-  await expect(page).toHaveURL(/#today$/);
-}
+import { registerLearner } from './helpers.js';
 
 test('without a configured model the tutor says so, keeps the question and sends nothing', async ({ page }) => {
   const errors = [], tutorRequests = [];

@@ -128,7 +128,8 @@ test('API grounds a contextual follow-up in the selected lesson material, then c
 
 test('only the first displayed lesson is supplied to the model, even when API offers alternative matches', async t => {
   const f=await fixture(t);
-  const response=await f.send({message:'как сложить дроби'});
+  // «корни» matches several lessons in every content pack.
+  const response=await f.send({message:'объясни корни'});
   assert.equal(response.status,200);
   const result=await response.json();
   assert.ok(result.lessons.length>1,'exercise the alternative-proposal branch');
@@ -427,4 +428,22 @@ test('the model is asked for LaTeX formulas and its formulas reach the student i
   const system = f.calls.at(-1).input.messages.find(item => item.role === 'system').content;
   assert.match(system, /LaTeX/);
   assert.match(system, new RegExp(ROOTS));
+});
+
+test('a question about an operation never gets a lesson that only shares its object', async () => {
+  const { lessons } = await import('../dist/content.js');
+  const has = id => lessons.some(lesson => lesson.id === id);
+  const ids = message => tutorLessons(message, 8).map(lesson => lesson.id);
+  for (const question of ['Как сложить дроби с разными знаменателями?', 'Как вычесть дроби с разными знаменателями', 'сложение дробей']) {
+    const found = ids(question);
+    // «Где дробь имеет смысл» mentions a denominator but not adding; roots are not fractions.
+    assert.ok(!found.includes('algebra-8-rational-expressions'), `${question}: ${found}`);
+    assert.ok(!found.includes(ROOTS), `${question}: ${found}`);
+    if (has('algebra-8-common-denominator') && question !== 'сложение дробей') assert.equal(found[0], 'algebra-8-common-denominator');
+  }
+  if (has('algebra-8-same-denominator')) assert.equal(ids('Как сложить дроби с одинаковыми знаменателями?')[0], 'algebra-8-same-denominator');
+  // Questions about the object itself still find it, and operations still find their lesson.
+  assert.equal(ids('при каких x дробь не имеет смысла')[0], 'algebra-8-rational-expressions');
+  assert.equal(ids('Как складывать корни?')[0], ROOTS);
+  assert.equal(ids('теорема Пифагора')[0], PYTHAGORAS);
 });

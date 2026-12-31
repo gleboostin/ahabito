@@ -41,7 +41,9 @@ const index = lessons.map(lesson => ({
   title: new Set(tokens(`${lessonText(lesson.title)} ${aliases[lesson.id] || ''}`)),
   keywords: new Set(tokens((lesson.keywords || []).join(' '))),
   description: new Set(tokens(lesson.description)),
-}));
+})).map(entry => ({ ...entry, all: [...entry.title, ...entry.keywords, ...entry.description] }));
+// Stems of arithmetic operations, as tokens() produces them.
+const OPERATIONS = [/^(?:слож|сумм|прибав)/u, /^(?:вычит|вычес|разност|отним|отня)/u, /^(?:умнож|произведени)/u, /^(?:делени|раздел|подел)/u, /^сокра/u];
 
 const topicTransition = /(?:^|[.!?]\s*)(?:(?:а\s+)?(?:давай(?:те)?\s+)?теперь|(?:давай(?:те)?\s+)?перейдем|(?:хочу|давай)\s+(?:другую|новую)\s+тему)(?=\s|[?!.,:]|$)/u;
 const greetingOnly = /^(?:(?:привет(?:ик)?|здравствуй(?:те)?|доброе утро|добрый день|добрый вечер|салют|хай|hello|hi)(?:[,.!?\s]+(?:как дела|как ты|как настроение))?|(?:а\s+)?(?:как дела|как ты|как настроение)|(?:а\s+)?ты как)[,.!?\s]*$/u;
@@ -94,7 +96,17 @@ export function tutorLessons(message, grade = 7, selectedId = null) {
   if (/[xх](?:\^2|²)/u.test(formula) && formula.includes('=')) query = tokens('квадратные уравнения дискриминант');
   else if (/[xх]/u.test(formula) && /=/.test(formula) && /[+*/−-]/.test(formula)) query = tokens('линейные уравнения');
   else if ((formula.match(/√|sqrt\(/g) || []).length >= 2 && /[+−-]|слож|склады|сумм|выч|упрост/u.test(formula)) query = tokens('сложение корней');
-  const matches = index.map(entry => {
+  // A question that names an operation («сложить», «вычесть», «сократить»)
+  // asks how to do it: a lesson that only shares the object («дробь»,
+  // «знаменатель») but never mentions the operation is the wrong card, and no
+  // card is better than a wrong one.
+  const operations = OPERATIONS.filter(pattern => query.some(token => pattern.test(token)));
+  const objects = query.filter(token => !OPERATIONS.some(pattern => pattern.test(token)));
+  // …and «сложить дроби» is not answered by a lesson on adding roots: the
+  // lesson must also be about what the student is adding.
+  const fits = entry => !operations.length || (operations.some(pattern => entry.all.some(token => pattern.test(token)))
+    && (!objects.length || objects.some(token => entry.title.has(token) || entry.keywords.has(token))));
+  const matches = index.filter(fits).map(entry => {
     const scores = query.map(token => entry.title.has(token) ? 8 : entry.keywords.has(token) ? 4 : entry.description.has(token) ? 1 : 0);
     const matched = scores.filter(Boolean).length;
     return { lesson: entry.lesson, titleMatches: query.filter(token=>entry.title.has(token)).length, score: scores.reduce((sum, score) => sum + score, 0) + (matched > 1 ? matched * 3 : 0) };
