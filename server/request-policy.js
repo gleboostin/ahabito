@@ -49,6 +49,7 @@ const routes = [
   ['chat-reactions', /^\/api\/chat\/reactions\/\d{1,15}\/?$/, ['PUT', 'DELETE'], 'account', 4096],
   ['chat-block', /^\/api\/chat\/blocks\/[^/]{1,150}\/?$/, ['POST', 'DELETE'], 'account', 4096],
   ['rating', /^\/api\/rating$/, ['GET'], 'account', 0],
+  ['public-student', /^\/api\/students\/[A-Za-z0-9_-]{1,150}\/public\/?$/, ['GET'], 'account', 0],
   ['credentials', /^\/api\/account\/credentials$/, ['POST'], 'account', 20000],
   ['tutor', /^\/api\/tutor\/message$/, ['POST'], 'account', 60000],
   ['admin-overview', /^\/api\/admin\/overview\/?$/, ['GET'], 'admin', 0],

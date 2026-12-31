@@ -1,3 +1,5 @@
+import { openStudentCard } from './student-card.js';
+
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const initials=value=>Array.from(String(value||'?').trim()).slice(0,2).join('').toUpperCase();
 const clock=value=>{const date=new Date(value);return Number.isFinite(date.getTime())?new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit'}).format(date):'';};
@@ -57,7 +59,7 @@ function settingsMenu(state,selectedId){
 
 function view(state,user,selectedId,listOpen){
   const peer=state.peer||state.contacts?.find(item=>item.id===selectedId);
-  const identity=selectedId?`<span class="chat-avatar ${peer?.online?'is-online':''}" aria-hidden="true">${esc(initials(peer?.username||'…'))}</span><span class="student-chat__identity-copy"><strong>${esc(peer?.username||'Загружаем переписку…')}</strong><small class="chat-peer-presence">${peer?(peer.typing?'Печатает…':peer.online?'В сети':peer.canMessage?'Не в сети':'Сейчас не принимает сообщения'):'Личные сообщения'}</small></span>`:'<h1>Чат</h1>';
+  const identity=selectedId?`<button type="button" class="student-card-opener" data-chat-action="profile" aria-haspopup="dialog" title="Открыть профиль"${peer?'':' disabled'}><span class="chat-avatar ${peer?.online?'is-online':''}" aria-hidden="true">${esc(initials(peer?.username||'…'))}</span><span class="student-chat__identity-copy"><strong>${esc(peer?.username||'Загружаем переписку…')}</strong><small class="chat-peer-presence">${peer?(peer.typing?'Печатает…':peer.online?'В сети':peer.canMessage?'Не в сети':'Сейчас не принимает сообщения'):'Личные сообщения'}</small></span></button>`:'<h1>Чат</h1>';
   const toolbar=`<header class="student-chat__topbar"><button type="button" class="student-chat__list-toggle" data-chat-action="toggle-list" aria-controls="chat-contact-list" aria-expanded="${listOpen}" aria-label="${listOpen?'Скрыть список диалогов':'Открыть список диалогов'}" title="${listOpen?'Скрыть диалоги':'Список диалогов'}">${menuIcon}</button><div class="student-chat__identity">${identity}</div><div class="student-chat__top-actions">${user?.id?`<button type="button" class="chat-notification-button ${state.notificationsEnabled?'is-enabled':''}" data-chat-action="notifications" aria-label="${state.notificationsEnabled?'Уведомления включены':'Включить уведомления'}" title="${state.notificationsEnabled?'Уведомления включены':'Включить уведомления'}">${bellIcon}<span>${state.notificationsEnabled?'Уведомления включены':'Уведомления'}</span></button>${settingsMenu(state,selectedId)}`:''}</div></header>`;
   if(!user?.id)return `<section class="student-chat">${toolbar}<div class="social-empty"><h2>Войди в аккаунт</h2><p>Переписки между учениками доступны только ученикам с аккаунтом Ahabito.</p><a class="button button-primary" href="#auth">Войти</a></div></section>`;
   return `<section class="student-chat" data-has-selection="${!!selectedId}" data-list-open="${listOpen}">${toolbar}${state.contactsError?`<p class="chat-top-notice" role="alert">${esc(state.contactsError)}</p>`:''}${listOpen?'<button type="button" class="student-chat__scrim" data-chat-action="toggle-list" aria-label="Закрыть список диалогов"></button>':''}<div class="student-chat__layout ${listOpen?'is-list-open':''}" data-has-selection="${!!selectedId}" data-list-open="${listOpen}">${contactList(state,selectedId,listOpen)}${threadView(state,selectedId)}</div></section>`;
@@ -206,6 +208,11 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
     const button=event.target?.closest?.('[data-chat-action]');if(!button||!root.contains(button))return;
     const action=button.dataset.chatAction,id=button.dataset.chatPeer;
     if(action==='open'){open(id);return;}
+    if(action==='profile'&&selectedId){
+      openStudentCard({api:request,id:selectedId,opener:button,doc:root.ownerDocument,
+        onMessage:()=>root.querySelector('#student-chat-message')?.focus?.({preventScroll:true})});
+      return;
+    }
     if(action==='toggle-list'){listOpen=!listOpen;render();if(listOpen)root.querySelector('#chat-contact-search')?.focus?.({preventScroll:true});else root.querySelector('.student-chat__list-toggle')?.focus?.({preventScroll:true});return;}
     if(action==='back'){draft='';selectedFile=null;selectedId='';peer=null;messages=[];replyingTo=null;editingId=null;clearTimeout(timer);onNavigate('chat');await loadContacts();return;}
     if(action==='refresh'){await loadContacts({sidebarOnly:true});if(selectedId)await loadThread();return;}

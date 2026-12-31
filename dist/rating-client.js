@@ -1,3 +1,4 @@
+import { openStudentCard } from './student-card.js';
 import { lessonReady } from './curriculum.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const initials=value=>Array.from(String(value||'?').trim()).slice(0,2).join('').toUpperCase();
@@ -40,6 +41,8 @@ const personalMarkup=(personal,data=null)=>{
   </section>`;
 };
 
+// A rated learner opens their public card; the row itself keeps its layout.
+const opener=(row,inner,extra)=>typeof row.id==='string'&&row.id?`<button type="button" class="student-card-opener ${extra}" data-student-card="${esc(row.id)}" aria-haspopup="dialog" title="Открыть профиль">${inner}</button>`:inner;
 const avatar=(row,extra='')=>`<span class="rank-avatar ${extra}" aria-hidden="true">${esc(initials(nameOf(row)))}</span>`;
 const podium=top=>{
   const order=[top[1],top[0],top[2]];
@@ -47,11 +50,11 @@ const podium=top=>{
     if(!row)return '<li class="rank-podium__slot is-empty" aria-hidden="true"></li>';
     const place=Number(row.place);
     return `<li class="rank-podium__slot place-${place} ${row.isCurrent?'is-current':''}"${row.isCurrent?' aria-current="true"':''}>
-      ${avatar(row,'is-large')}<strong class="rank-podium__name">${esc(nameOf(row))}${row.isCurrent?' · ты':''}</strong>
+      ${opener(row,`${avatar(row,'is-large')}<strong class="rank-podium__name">${esc(nameOf(row))}${row.isCurrent?' · ты':''}</strong>`,'rank-podium__person')}
       <span class="rank-podium__points">${Number(row.points)} ${pointsWord(Number(row.points))}</span>
       <span class="rank-podium__step" aria-label="Место ${place}">${place}</span></li>`;}).join('')}</ol>`;
 };
-const rowMarkup=row=>`<li class="rating-row ${row.isCurrent?'is-current':''}"${row.isCurrent?' aria-current="true"':''}><span class="rating-place" aria-label="Место ${Number(row.place)}">${Number(row.place)}</span>${avatar(row)}<span class="rating-user"><strong>${esc(nameOf(row))}${row.isCurrent?' · ты':''}</strong><small>${Number(row.completedTopics)} ${pluralTopics(Number(row.completedTopics))} закреплено</small></span><span class="rating-score">${Number(row.points)}<small>${pointsWord(Number(row.points))}</small></span></li>`;
+const rowMarkup=row=>`<li class="rating-row ${row.isCurrent?'is-current':''}"${row.isCurrent?' aria-current="true"':''}><span class="rating-place" aria-label="Место ${Number(row.place)}">${Number(row.place)}</span>${opener(row,`${avatar(row)}<span class="rating-user"><strong>${esc(nameOf(row))}${row.isCurrent?' · ты':''}</strong><small>${Number(row.completedTopics)} ${pluralTopics(Number(row.completedTopics))} закреплено</small></span>`,'rating-person')}<span class="rating-score">${Number(row.points)}<small>${pointsWord(Number(row.points))}</small></span></li>`;
 
 export function ratingMarkup(data,personal=null){
   const rows=(Array.isArray(data?.rankings)?data.rankings:[]).slice().sort((a,b)=>Number(a.place)-Number(b.place));
@@ -61,7 +64,7 @@ export function ratingMarkup(data,personal=null){
   return `${board}${personalMarkup(personal,data)}`;
 }
 
-export function mountRating(root,{api,user,state,stats,lessons}={}){
+export function mountRating(root,{api,user,state,stats,lessons,onNavigate=value=>{location.hash=value;}}={}){
   if(!root?.querySelector||typeof api!=='function')throw new TypeError('mountRating requires a root and API function.');
   let disposed=false,controller=new AbortController();
   const target=()=>root.querySelector('#rating-content');
@@ -72,7 +75,10 @@ export function mountRating(root,{api,user,state,stats,lessons}={}){
   }).catch(error=>{
     if(disposed||error?.name==='AbortError')return;const host=target();if(host)host.innerHTML=`<p class="chat-message-state is-error" role="alert">${error?.status===401?'Войди в аккаунт, чтобы открыть рейтинг.':'Не удалось загрузить рейтинг. Проверь соединение и попробуй снова.'}</p><button type="button" class="button button-ghost" data-rating-retry>Повторить</button>`;
   });
-  function retry(event){if(!event.target.closest?.('[data-rating-retry]'))return;controller.abort();controller=new AbortController();const host=target();if(host)host.innerHTML='<p class="social-loading" role="status">Загружаем рейтинг…</p>';Promise.resolve(api('/api/rating',{signal:controller.signal})).then(data=>{if(!disposed&&target())target().innerHTML=ratingMarkup(data,personal);}).catch(()=>{if(!disposed&&target())target().innerHTML='<p class="chat-message-state is-error" role="alert">Не удалось загрузить рейтинг. Попробуй ещё раз.</p><button type="button" class="button button-ghost" data-rating-retry>Повторить</button>';});}
+  function retry(event){
+    const card=event.target.closest?.('[data-student-card]');
+    if(card&&root.contains(card)){const id=card.dataset.studentCard;openStudentCard({api,id,self:id===user.id,opener:card,doc:root.ownerDocument,onMessage:peer=>onNavigate(`chat/${peer}`)});return;}
+    if(!event.target.closest?.('[data-rating-retry]'))return;controller.abort();controller=new AbortController();const host=target();if(host)host.innerHTML='<p class="social-loading" role="status">Загружаем рейтинг…</p>';Promise.resolve(api('/api/rating',{signal:controller.signal})).then(data=>{if(!disposed&&target())target().innerHTML=ratingMarkup(data,personal);}).catch(()=>{if(!disposed&&target())target().innerHTML='<p class="chat-message-state is-error" role="alert">Не удалось загрузить рейтинг. Попробуй ещё раз.</p><button type="button" class="button button-ghost" data-rating-retry>Повторить</button>';});}
   root.addEventListener('click',retry);
   return {destroy(){if(disposed)return;disposed=true;controller.abort();root.removeEventListener('click',retry);}};
 }

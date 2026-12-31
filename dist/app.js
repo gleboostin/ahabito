@@ -661,7 +661,7 @@ function renderRoute(next, focus = true) {
         requestRoute(value);
       }});
     }
-    if(next==='rating')ratingController=mountRating(main,{api:accounts.api,user:authState.user,state,stats,lessons});
+    if(next==='rating')ratingController=mountRating(main,{api:accounts.api,user:authState.user,state,stats,lessons,onNavigate:requestRoute});
     if (next === 'adaptive' || next === 'adaptive/map') {
       const generation = homeRenderGeneration;
       void import('./adaptive/App.jsx').then(({ mountAdaptive }) => {

@@ -6,6 +6,7 @@ import { handleAdmin, publicGuides } from './admin.js';
 import { requestPolicy, authorizeRequest } from './request-policy.js';
 import { tutorMessage } from './tutor.js';
 import { handleSocial } from './social.js';
+import { publicStudent } from './public-profile.js';
 
 async function dispatch(request, env, policy, {now, fetchImpl, bodyTimeoutMs}) {
   if (policy.id==='guides') return publicGuides(env);
@@ -36,6 +37,7 @@ async function dispatch(request, env, policy, {now, fetchImpl, bodyTimeoutMs}) {
   }
   if (policy.id==='progress') return accountProgress(request,env,ctx);
   if (policy.id.startsWith('chat-') || policy.id==='rating') return handleSocial(request,env,ctx);
+  if (policy.id==='public-student') return publicStudent(env,ctx);
   if (policy.id==='credentials') return accountCredentials(request,env,ctx);
   if (policy.id==='tutor') return tutorMessage(request,env,ctx);
   if (policy.id==='register'||policy.id==='login') return usernameAuth(request,env,ctx);
