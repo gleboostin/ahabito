@@ -15,7 +15,7 @@
 | Start Command | npm run start:prod, либо оставить npm start, которое вызывает ту же команду. |
 | Pre-deploy Command | Пусто. Railway монтирует том при старте сервиса. |
 | Healthcheck Path | /healthz, таймаут 300 секунд. Сервис начинает отвечать после подготовки БД. |
-| PORT и публичный адрес | Использовать PORT от Railway. Сейчас домен направлен на 8080. Если нужен явный APP_ORIGIN, укажи https://ahabito.up.railway.app или фактический основной домен. |
+| PORT и публичный адрес | Использовать PORT от Railway. Сейчас домен направлен на 8080. Если нужен явный APP_ORIGIN, укажи https://ahabito-production.up.railway.app или фактический основной домен. |
 
 ### Пакет контента
 

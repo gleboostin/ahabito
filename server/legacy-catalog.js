@@ -4,7 +4,7 @@ import { orderedCourseLessons } from '../dist/curriculum.js';
 // Existing Ahabito lessons and their textbook grade are copied as identifiers
 // and titles, not represented as verified Kyrgyz curriculum mappings.
 export function seedLegacyCatalog(db) {
-  const source = 'https://ahabito.up.railway.app/#plan';
+  const source = 'https://ahabito-production.up.railway.app/#plan';
   const gradeInsert = db.prepare(`INSERT OR IGNORE INTO learning_grade_levels(id,curriculum_id,subject_id,grade)
     VALUES (?,'ahabito-textbooks',?,?)`);
   const moduleInsert = db.prepare(`INSERT OR IGNORE INTO learning_modules(id,subject_id,grade_level_id,title,position,source_url)
