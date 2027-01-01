@@ -31,6 +31,7 @@ import { examView } from './exam-space.js';
 import { renderAuthLoading, updateAuthLiveHints, accountIdentityView, accountCredentialsView, registrationTransferView } from './account-auth-ui.js';
 import { setGuideOverrides } from './learner-guides.js';
 import { createTutorConversation, mountTutorChat } from './tutor-chat.js';
+import { lessonTutorDraft } from './lesson-tutor.js';
 import { mountStudentChat } from './chat-client.js';
 import { mountRating } from './rating-client.js';
 import { accountPeriodView, accountHeroIdentity, accountSessionRows } from './account-profile-view.js';
@@ -499,6 +500,7 @@ function updateBottomNavigation(page) {
 }
 function renderRoute(next, focus = true) {
   cancelDeferredRoute();
+  closeLessonTutor();
   const previousRoute = route;
   homeRenderGeneration++;
   homeController?.destroy(); homeController = null;
@@ -730,6 +732,47 @@ function refreshToday({ keepQuery = true } = {}) {
     next.focus({ preventScroll: true });
     if (Number.isInteger(start) && Number.isInteger(end)) { try { next.setSelectionRange(start, end); } catch {} }
   }
+}
+// The AI tutor slides in over the lesson. Each lesson keeps its own chat for
+// the visit; the question starts as an editable draft and is never sent alone.
+let lessonTutor = null;
+const lessonTutorChats = new Map();
+function closeLessonTutor() {
+  if (lessonTutor?.dialog?.open) lessonTutor.dialog.close();
+}
+function openLessonTutor(opener) {
+  if (!session?.course || !document.createElement) return;
+  const lesson = resolvedLesson();
+  closeLessonTutor();
+  const key = `${authState.user?.id || 'guest'}:${lesson.id}`;
+  let conversation = lessonTutorChats.get(key);
+  if (!conversation) { conversation = createTutorConversation(authState.user?.id || 'guest'); lessonTutorChats.set(key, conversation); }
+  if (!conversation.messages.length && !conversation.draft) conversation.draft = lessonTutorDraft(lesson, session.course);
+  const dialog = document.createElement('dialog');
+  dialog.className = 'sky-drawer';
+  dialog.setAttribute('aria-labelledby', 'lesson-tutor-title');
+  dialog.innerHTML = `<div class="sky-drawer__panel"><header class="sky-drawer__head"><div><strong id="lesson-tutor-title">ИИ-репетитор</strong><small>По уроку «${esc(lessonText(lesson.title))}»</small></div><button type="button" class="sky-icon-button sky-drawer__close" data-drawer-close aria-label="Закрыть репетитора"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5"/></svg></button></header><div class="sky-drawer__body"></div></div>`;
+  document.body.append(dialog);
+  const leaveTo = destination => { dialog.close(); requestRoute(destination); };
+  let chat = null;
+  try {
+    chat = mountTutorChat(dialog.querySelector('.sky-drawer__body'), {
+      api: accounts.api, state, stats: getStats(state, lessons), lessons, user: authState.user,
+      tutorAvailable: authState.providers?.tutor !== false, conversation,
+      onStartLesson: id => leaveTo(`lesson/${id}`), onNavigate: leaveTo,
+    });
+  } catch { dialog.remove(); return; }
+  lessonTutor = { dialog };
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog || event.target.closest?.('[data-drawer-close]')) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    chat?.destroy(); dialog.remove();
+    if (lessonTutor?.dialog === dialog) lessonTutor = null;
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+  });
+  dialog.showModal?.();
+  dialog.querySelector('#tutor-message-input')?.focus({ preventScroll: true });
 }
 function focusMain() {
   document.querySelector('#main-content')?.focus({preventScroll:true});
@@ -977,6 +1020,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   // Stale controls from the new lesson cannot advance it while the entry check is open.
+  if (button.dataset.action === 'lesson-tutor') { openLessonTutor(button); return; }
   if (recapBlocking() && !['leave-lesson','stay','confirm-leave'].includes(button.dataset.action)) return;
   if (button.dataset.courseAnswer != null || button.dataset.action?.startsWith('course-')) {
     handleCourse(button);

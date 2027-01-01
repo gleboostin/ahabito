@@ -749,3 +749,175 @@ body .sky-courses__more { grid-template-columns: minmax(0, 1fr) auto; align-item
   body .sky-module__action { margin-left: 34px; }
 }
 body .sky-page { grid-template-columns: minmax(0, 1fr); }
+
+/* --------------------------------------------------------------------------
+   Lesson: header, six stage tabs, summary beside the task
+   -------------------------------------------------------------------------- */
+body .sky-lesson { min-height: 100dvh; background: var(--c-canvas); }
+body .sky-lesson__top {
+  display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; gap: 16px;
+  max-width: var(--page); margin: 0 auto; padding: 16px clamp(16px, 3vw, 32px) 8px;
+  border: 0; background: transparent;
+}
+body .sky-lesson__back { justify-self: start; }
+body .sky-lesson__title { display: grid; justify-items: center; gap: 2px; min-width: 0; text-align: center; }
+body .sky-lesson__title small { color: var(--c-muted); font-size: var(--t-xs); font-weight: 650; }
+body .sky-lesson__title strong { font-size: 1.125rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; overflow-wrap: anywhere; }
+body .sky-lesson__tools { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+body .sky-lesson .app-theme-toggle {
+  display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0;
+  border: 1px solid var(--c-line-strong); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-ink-2); cursor: pointer;
+}
+
+body .sky-stepper { position: relative; max-width: var(--page); margin: 0 auto; padding: 0 clamp(16px, 3vw, 32px); }
+body .sky-stepper ol { display: grid; grid-template-columns: repeat(var(--stages, 6), minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+body .sky-stepper__step {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0;
+  padding: 12px 4px 14px; color: var(--c-muted); font-size: var(--t-sm); font-weight: 700;
+}
+body .sky-stepper__step::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 3px; background: var(--c-line); }
+body .sky-stepper__step.is-done::after, body .sky-stepper__step.is-current::after { background: var(--c-primary); }
+body .sky-stepper__step.is-current::after { transform-origin: left center; animation: sky-fill var(--d-slow) var(--ease-out) both; }
+@keyframes sky-fill { from { transform: scaleX(0); } }
+body .sky-stepper__mark {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 50%;
+  border: 1.5px solid var(--c-line-strong); background: var(--c-surface); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+body .sky-stepper__mark svg { width: 14px; height: 14px; stroke-width: 2.6; }
+body .sky-stepper__step.is-done { color: var(--c-link); }
+body .sky-stepper__step.is-done .sky-stepper__mark { border-color: var(--c-primary-soft); background: var(--c-primary-soft); color: var(--c-primary-press); }
+body .sky-stepper__step.is-current { color: var(--c-link); }
+body .sky-stepper__step.is-current .sky-stepper__mark { border-color: var(--c-primary); background: var(--c-primary); color: var(--c-on-primary); }
+body .sky-stepper__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body .sky-stepper__fill { display: none; }
+
+body #main-content.sky-lesson__main.lesson-main {
+  display: grid; grid-template-columns: minmax(0, 760px); justify-content: center; gap: 0;
+  max-width: var(--page); margin: 20px auto 0; padding: 0 clamp(16px, 3vw, 32px) 64px;
+}
+body .sky-lesson.is-split #main-content.sky-lesson__main.lesson-main {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); justify-content: stretch; align-items: start;
+  border: 1px solid var(--c-line); border-radius: var(--r-lg); overflow: clip;
+  padding: 0; width: calc(100% - 2 * clamp(16px, 3vw, 32px)); background: var(--c-surface);
+}
+body .sky-lesson__work { display: grid; gap: 16px; min-width: 0; align-content: start; }
+body .sky-lesson:not(.is-split) .sky-lesson__work { padding: 28px; border: 1px solid var(--c-line); border-radius: var(--r-lg); background: var(--c-surface); }
+body .sky-lesson.is-split .sky-lesson__work { padding: 32px; }
+body .sky-lesson__status { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+body .sky-lesson__status .lesson-step-label { color: var(--c-link); font-size: var(--t-sm); font-weight: 800; }
+body .sky-lesson__status .lesson-progress-row { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--c-muted); font-size: var(--t-xs); font-weight: 700; font-variant-numeric: tabular-nums; }
+body .sky-lesson__status .lesson-progress { position: relative; width: 120px; height: 6px; overflow: hidden; border-radius: var(--r-pill); background: var(--c-surface-3); }
+body .sky-lesson__status .lesson-progress > span { position: absolute; inset: 0; width: 100% !important; border-radius: inherit; background: var(--c-primary); transform: scaleX(var(--value, 0)); transform-origin: left center; transition: transform var(--d-slow) var(--ease-out); }
+body .sky-lesson .course-content { min-width: 0; }
+body .sky-lesson .course-content > section { padding: 0; border: 0; background: none; box-shadow: none; }
+body .sky-lesson .course-outline { margin: 8px 0 0; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-surface-2); }
+
+/* The summary panel (left half, pinned while the task scrolls). */
+body .sky-notes {
+  position: sticky; top: 0; align-self: stretch; display: grid; align-content: start; gap: 16px;
+  min-width: 0; max-height: 100dvh; overflow-y: auto; padding: 32px;
+  border-right: 1px solid var(--c-line); background: var(--c-primary-tint);
+}
+body .sky-notes__label { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--c-link); font-size: var(--t-sm); font-weight: 800; }
+body .sky-notes__label svg { width: 18px; height: 18px; }
+body .sky-notes__title { margin: 4px 0 0; font-size: 1.3125rem; line-height: 1.25; }
+body .sky-notes__body { margin: 0; color: var(--c-ink-2); font-size: .9375rem; line-height: 1.65; }
+body .sky-notes__formula.formula {
+  margin: 0; padding: 18px 16px; border: 1px solid var(--c-line); border-radius: 14px; background: var(--c-surface);
+  color: var(--c-ink); font: 600 1.0625rem/1.5 var(--f-ui); text-align: center; overflow-x: auto;
+}
+body .sky-notes__figure { padding: 12px; border: 1px solid var(--c-line); border-radius: 14px; background: var(--c-surface); }
+body .sky-notes__figure svg { display: block; width: 100%; height: auto; max-height: 240px; }
+body .sky-notes__example, body .sky-notes__mistakes { display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; background: var(--c-surface); border: 1px solid var(--c-line); font-size: var(--t-sm); line-height: 1.55; }
+body .sky-notes__example p { margin: 0; color: var(--c-ink-2); }
+body .sky-notes__mistakes ul { margin: 0; padding-left: 18px; color: var(--c-ink-2); }
+body .sky-notes strong { font-size: var(--t-sm); font-weight: 800; }
+
+/* Answer options: lettered cards with tactile states. */
+body .sky-lesson .answer-options { display: grid; gap: 10px; }
+body .sky-lesson .answer-option {
+  position: relative; display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 12px 16px;
+  border: 1px solid var(--c-line-strong); border-radius: 12px; background: var(--c-surface); color: var(--c-ink);
+  font: 600 1rem/1.35 var(--f-ui); text-align: left; cursor: pointer;
+  transition: border-color var(--d-fast) ease, background-color var(--d-fast) ease, transform var(--d-press) var(--ease-out), box-shadow var(--d-fast) ease;
+}
+@media (hover: hover) { body .sky-lesson .answer-option:hover:not(:disabled) { border-color: var(--c-primary); background: var(--c-primary-tint); } }
+body .sky-lesson .answer-option:active:not(:disabled) { transform: scale(.985); }
+body .sky-lesson .answer-option.is-selected { border-color: var(--c-primary); background: var(--c-primary-tint); box-shadow: 0 0 0 1px var(--c-primary); }
+body .sky-lesson .answer-option.is-correct { border-color: var(--c-success); background: var(--c-success-soft); box-shadow: 0 0 0 1px var(--c-success); }
+body .sky-lesson .answer-option.is-wrong, body .sky-lesson .answer-option.is-incorrect { border-color: var(--c-error); background: var(--c-error-soft); }
+body .sky-lesson .course-question h1, body .sky-lesson .course-theory h1, body .sky-lesson .course-repair h1 { font-size: clamp(1.25rem, 1rem + .8vw, 1.5rem); line-height: 1.3; }
+
+@media (max-width: 900px) {
+  body .sky-lesson.is-split #main-content.sky-lesson__main.lesson-main { grid-template-columns: minmax(0, 1fr); }
+  body .sky-notes { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--c-line); padding: 20px; }
+  body .sky-lesson.is-split .sky-lesson__work { padding: 20px; }
+  body .sky-stepper__name { display: none; }
+  body .sky-stepper__step.is-current .sky-stepper__name { display: inline; }
+  body .sky-stepper ol { grid-template-columns: repeat(var(--stages, 6), auto); justify-content: space-between; }
+  body .sky-stepper__step.is-current { flex: 1; }
+}
+@media (max-width: 600px) {
+  body .sky-lesson__top { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; padding-top: 10px; }
+  body .sky-lesson__back span, body .sky-lesson__tutor span { display: none; }
+  body .sky-lesson__back, body .sky-lesson__tutor { width: 38px; padding: 0; }
+  body .sky-lesson__title strong { font-size: .9375rem; }
+  body .sky-lesson:not(.is-split) .sky-lesson__work { padding: 18px 16px; }
+  body #main-content.sky-lesson__main.lesson-main { margin-top: 12px; padding-inline: 12px; }
+  body .sky-lesson.is-split #main-content.sky-lesson__main.lesson-main { width: calc(100% - 24px); }
+  body .sky-notes { padding: 16px; }
+  body .sky-lesson.is-split .sky-lesson__work { padding: 16px; }
+  body .sky-lesson__status .lesson-progress { width: 80px; }
+  body .sky-stepper { padding-inline: 12px; }
+  body .sky-stepper ol { gap: 4px; }
+}
+@media (max-width: 360px) {
+  body .sky-lesson .app-theme-toggle { display: none; }
+  body .sky-stepper__mark { width: 22px; height: 22px; }
+}
+
+/* AI tutor drawer: slides in from the right over a dimmed lesson. */
+body .sky-drawer {
+  position: fixed; inset: 0 0 0 auto; width: min(480px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh;
+  margin: 0; padding: 0; border: 0; border-left: 1px solid var(--c-line); border-radius: 18px 0 0 18px;
+  background: var(--c-surface); color: var(--c-ink); box-shadow: var(--sh-3); overflow: hidden;
+}
+body .sky-drawer[open] { display: flex; animation: sky-drawer-in var(--d-slow) var(--ease-out); }
+body .sky-drawer::backdrop { background: var(--c-scrim); animation: sky-fade var(--d-base) ease; }
+@keyframes sky-drawer-in { from { transform: translateX(100%); } }
+body .sky-drawer__panel { display: flex; flex-direction: column; width: 100%; min-height: 0; }
+body .sky-drawer__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--c-line); }
+body .sky-drawer__head > div { display: grid; gap: 2px; min-width: 0; }
+body .sky-drawer__head strong { font-size: 1.0625rem; font-weight: 800; }
+body .sky-drawer__head small { color: var(--c-muted); font-size: var(--t-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body .sky-icon-button { display: inline-grid; place-items: center; width: 38px; height: 38px; flex: none; padding: 0; border: 1px solid var(--c-line-strong); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-ink-2); cursor: pointer; transition: transform var(--d-press) var(--ease-out), background-color var(--d-fast) ease; }
+body .sky-icon-button:active { transform: scale(.94); }
+body .sky-icon-button svg { width: 20px; height: 20px; }
+body .sky-drawer__body { position: relative; flex: 1; min-height: 0; overflow: hidden; display: flex; }
+body .sky-drawer__body > * { flex: 1; min-width: 0; }
+@media (max-width: 520px) { body .sky-drawer { border-radius: 0; border-left: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  body .sky-drawer[open], body .sky-drawer::backdrop, body .sky-stepper__step.is-current::after { animation: none !important; }
+  body .sky-lesson__status .lesson-progress > span { transition: none !important; }
+}
+body .sky-lesson__top, body .sky-stepper { width: 100%; box-sizing: border-box; }
+body .sky-lesson #main-content.sky-lesson__main { width: 100%; box-sizing: border-box; }
+body .sky-lesson .answer-letter {
+  display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none;
+  border: 1px solid var(--c-line-strong); border-radius: 8px; background: var(--c-surface-2); color: var(--c-ink-2); font-size: 13px; font-weight: 800;
+  transition: background-color var(--d-fast) ease, color var(--d-fast) ease, border-color var(--d-fast) ease;
+}
+body .sky-lesson .answer-option.is-selected .answer-letter { border-color: var(--c-primary); background: var(--c-primary); color: var(--c-on-primary); }
+body .sky-lesson .answer-option.is-correct .answer-letter { border-color: var(--c-success); background: var(--c-success); color: var(--c-surface); }
+body .sky-lesson .answer-option.is-wrong .answer-letter { border-color: var(--c-error); background: var(--c-error); color: var(--c-surface); }
+body .sky-lesson .course-content, body .course-page.sky-lesson .course-content { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+body .sky-lesson__status .lesson-step-label { margin: 0; }
+body .sky-lesson__status .lesson-progress-row { padding: 0; border: 0; background: none; }
+body .sky-lesson .course-outline summary { padding: 12px 16px; }
+body .sky-lesson .course-help { margin-right: 20px; }
+body .sky-lesson :is(.course-help, .course-pause) { display: inline-flex; align-items: center; min-height: 40px; margin-top: 10px; }
+body .sky-notes__figure { padding: 0; border: 0; background: none; }
+@media (max-width: 900px) {
+  /* On phones the task comes first; the summary follows it. */
+  body .sky-lesson.is-split .sky-notes { order: 2; border-bottom: 0; border-top: 1px solid var(--c-line); }
+}

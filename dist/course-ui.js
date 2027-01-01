@@ -7,6 +7,8 @@ import { currentTheoryPage } from './theory-pages.js';
 import { theoryPageView } from './theory-ui.js';
 import { sectionArtwork } from './section-art.js';
 import { learnerSections } from './learner-guides.js';
+import { LESSON_STAGES } from './lesson-stages.js';
+import { skyIcon } from './sky-icons.js';
 
 const questionIdentity = question => `data-course-question="${esc(question.id)}"`;
 const primary = (action, label, attrs = '') => `<button class="button button-primary button-wide" data-action="${action}" ${attrs}>${label} ${icon('arrow')}</button>`;
@@ -129,6 +131,37 @@ function unavailable() {
   return '<section><h1>Не удалось открыть этот шаг</h1><p class="course-lead">Вернись к урокам и попробуй ещё раз. Сохранённые результаты останутся на месте.</p><div class="course-continue"><button class="button button-primary" data-action="leave-lesson">К урокам</button></div></section>';
 }
 
+const themeToggle = () => `<button type="button" class="app-theme-toggle sky-icon-button" data-theme-toggle aria-pressed="false" aria-label="Включить тёмную тему" title="Тёмная тема"><svg class="app-theme-toggle__moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg><svg class="app-theme-toggle__sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button>`;
+
+/** Six stage tabs of the lesson. They show the position; the course engine
+ * decides the order, so they are not links. */
+function stepper(course, step, plan) {
+  const current = finished(course) ? plan.blocks.length - 1 : step.blockIndex;
+  const complete = course.phase === 'complete';
+  return `<nav class="sky-stepper" aria-label="Этапы урока"><ol style="--stage:${current};--stages:${plan.blocks.length}">${plan.blocks.map((block, index) => {
+    const done = complete || index < current;
+    const active = !complete && index === current;
+    return `<li class="sky-stepper__step${done ? ' is-done' : active ? ' is-current' : ''}"${active ? ' aria-current="step"' : ''}><span class="sky-stepper__mark" aria-hidden="true">${done ? skyIcon('check') : index + 1}</span><span class="sky-stepper__name">${LESSON_STAGES[index] ?? copyEsc(block.title)}</span><span class="sr-only">${done ? ' — пройдено' : active ? ' — сейчас' : ''}</span></li>`;
+  }).join('')}</ol><span class="sky-stepper__fill" aria-hidden="true" style="--value:${(complete ? plan.blocks.length : current + (finished(course) ? 1 : .5)) / plan.blocks.length}"></span></nav>`;
+}
+
+/** The pinned summary beside a task: the rule, its formulas, the diagram and
+ * the usual mistakes, all from the lesson of the active pack. */
+export function lessonNotesView(lesson) {
+  const theory = lesson.theory ?? {};
+  const formulas = [...new Set([theory.formula, ...(theory.sections ?? []).map(section => section.formula)].filter(Boolean))];
+  const mistakes = (lesson.mistakes ?? []).slice(0, 3);
+  return `<aside class="sky-notes" aria-labelledby="lesson-notes-title">
+      <p class="sky-notes__label">${skyIcon('book')}<span id="lesson-notes-title">Конспект</span></p>
+      <h2 class="sky-notes__title">${copyEsc(theory.heading || lesson.title)}</h2>
+      ${theory.body ? `<p class="sky-notes__body">${copyEsc(theory.body)}</p>` : ''}
+      ${formulas.map(formula => `<div class="sky-notes__formula formula">${esc(formula)}</div>`).join('')}
+      ${lesson.diagram ? `<div class="sky-notes__figure">${geometryDiagram(lesson.diagram)}</div>` : ''}
+      ${theory.example ? `<div class="sky-notes__example"><strong>Пример</strong><p>${copyEsc(theory.example)}</p></div>` : ''}
+      ${mistakes.length ? `<div class="sky-notes__mistakes"><strong>Частые ошибки</strong><ul>${mistakes.map(item => `<li>${copyEsc(item)}</li>`).join('')}</ul></div>` : ''}
+    </aside>`;
+}
+
 export function courseView(session, lesson, state, nextLesson = null, continuationSubject = lesson.subject) {
   const course = session.course;
   const plan = coursePlan(lesson, course.seed, course.version, course.recipeRevision ?? 0, course.legacyStepCount ?? 0);
@@ -141,5 +174,24 @@ export function courseView(session, lesson, state, nextLesson = null, continuati
         : course.phase === 'reinforcement' ? reinforcement()
           : ['ready', 'complete'].includes(course.phase) ? result(course, plan, session, lesson, nextLesson, continuationSubject) : unavailable();
   const stageLabel = finished(course) ? 'Итог урока' : `Этап ${step.blockIndex + 1} из ${plan.blocks.length}`;
-  return `<div class="lesson-page course-page" data-course-phase="${esc(course.phase)}">${brandHeader()}<header class="lesson-top"><button class="icon-button" data-action="leave-lesson" aria-label="Выйти и сохранить урок">${icon('close')}</button><span class="lesson-step-label">${stageLabel}</span></header><div class="lesson-progress-row"><div class="lesson-progress" role="progressbar" aria-label="Пройденные шаги основного урока" aria-valuemin="0" aria-valuemax="${plan.steps.length}" aria-valuenow="${completedSteps}"><span style="width:${completedSteps / plan.steps.length * 100}%"></span></div><span>${completedSteps} / ${plan.steps.length}</span></div><main class="lesson-main course-main" id="main-content" tabindex="-1">${outline(course, step, plan)}<div class="course-content"><p class="course-context">${copyEsc(lesson.title)}<span>${subjectName(lesson.subject)} · ${lesson.grade} класс${continuationSubject !== lesson.subject ? ` · Основа для ${continuationSubject === 'geometry' ? 'геометрии' : 'алгебры'}` : ''}</span></p>${content}</div></main></div>`;
+  // Stages 2–5 keep the summary beside the task; theory and the result read full width.
+  const split = !finished(course) && step.blockIndex >= 1 && step.blockIndex <= 4 && ['question', 'feedback', 'self-check', 'repair'].includes(course.phase);
+  const stageName = finished(course) ? LESSON_STAGES.at(-1) : LESSON_STAGES[step.blockIndex] ?? '';
+  return `<div class="lesson-page course-page sky-lesson${split ? ' is-split' : ''}" data-course-phase="${esc(course.phase)}" data-stage="${finished(course) ? plan.blocks.length : step.blockIndex + 1}">
+    <header class="sky-lesson__top lesson-top">
+      <button type="button" class="sky-btn sky-btn--ghost sky-btn--sm sky-lesson__back" data-action="leave-lesson" aria-label="Выйти и сохранить урок">${skyIcon('back')}<span>Назад</span></button>
+      <div class="sky-lesson__title"><small>${subjectName(lesson.subject)} · ${lesson.grade} класс</small><strong>${copyEsc(lesson.title)}</strong></div>
+      <div class="sky-lesson__tools"><button type="button" class="sky-btn sky-btn--ghost sky-btn--sm sky-lesson__tutor" data-action="lesson-tutor" aria-haspopup="dialog">${skyIcon('tutor')}<span>ИИ-репетитор</span></button>${themeToggle()}</div>
+    </header>
+    ${stepper(course, step, plan)}
+    <main class="lesson-main course-main sky-lesson__main" id="main-content" tabindex="-1">
+      ${split ? lessonNotesView(lesson) : ''}
+      <div class="sky-lesson__work">
+        <div class="sky-lesson__status"><span class="lesson-step-label">${stageLabel}${stageName ? ` · ${stageName}` : ''}</span><div class="lesson-progress-row"><div class="lesson-progress" role="progressbar" aria-label="Пройденные шаги основного урока" aria-valuemin="0" aria-valuemax="${plan.steps.length}" aria-valuenow="${completedSteps}"><span style="--value:${completedSteps / plan.steps.length};width:${completedSteps / plan.steps.length * 100}%"></span></div><span>${completedSteps} / ${plan.steps.length}</span></div></div>
+        <div class="course-content">${content}</div>
+        ${outline(course, step, plan)}
+      </div>
+    </main>
+  </div>`;
 }
+
