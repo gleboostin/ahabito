@@ -1,0 +1,333 @@
+/* ==========================================================================
+   Ahabito Sky — the product design system (loaded last, unlayered).
+   Soft sky-blue canvas, white working surfaces, study blue for selection and
+   progress, one warm orange for the main action on each screen. Earlier
+   layers and the Studio sheets read the same --c-* tokens redefined here.
+   ========================================================================== */
+
+:root {
+  --c-canvas: #eef5fc;
+  --c-surface: #ffffff;
+  --c-surface-2: #f6faff;
+  --c-surface-3: #e1ebf6;
+  --c-line: #d5e3f2;
+  --c-line-strong: #b8d6f4;
+
+  --c-ink: #0f172a;
+  --c-ink-2: #334155;
+  --c-muted: #475569;
+  --c-faint: #64748b;
+  --c-brand: #1d4ed8;
+  --c-on-ink: #ffffff;
+
+  --c-primary: #2563eb;
+  --c-primary-hover: #1d4ed8;
+  --c-primary-press: #1e40af;
+  --c-primary-soft: #e0eefb;
+  --c-primary-soft-hover: #d0e4f9;
+  --c-primary-tint: #ecf4ff;
+  --c-on-primary: #ffffff;
+  --c-link: #1d55c9;
+
+  /* The one warm accent: main actions, streak, review badges. */
+  --c-accent: #f97316;
+  --c-accent-hover: #ea580c;
+  --c-accent-soft: #fff1e6;
+  --c-accent-edge: #fed7b5;
+  --c-accent-ink: #b83d08;
+  --c-on-accent: #1c0d02;
+
+  --c-algebra: #2563eb;  --c-algebra-soft: #e3efff;  --c-algebra-ink: #1d4ed8;
+  --c-geometry: #0f9b74; --c-geometry-soft: #e1f6ee; --c-geometry-ink: #0b6b52; --c-geometry-edge: #bfe8d8;
+  --c-violet: #7c3aed;   --c-violet-soft: #f1eafe;   --c-violet-ink: #5b21b6;   --c-violet-edge: #ddd0fb;
+  --c-teal: #0e8f9c;     --c-teal-soft: #e0f5f7;     --c-teal-ink: #0b6570;     --c-teal-edge: #c3e9ed;
+  --c-amber: #d97706;    --c-amber-soft: #fff4dc;    --c-amber-ink: #8a4b02;
+  --c-rose: #e11d48;     --c-rose-soft: #ffe9ee;     --c-rose-ink: #9f1239;
+  --c-flame: #f97316;    --c-flame-soft: #fff1e6;
+
+  --c-success: #15803d;  --c-success-soft: #e5f8ec;  --c-success-edge: #a7e3bd;
+  --c-warning: #b45309;  --c-warning-soft: #fff4dc;  --c-warning-ink: #7a3e02;
+  --c-error: #b42331;    --c-error-soft: #fff0f0;    --c-error-edge: #f7c3c7;
+
+  --c-glass: rgb(255 255 255 / .82);
+  --c-scrim: rgb(15 23 42 / .38);
+  --hero-a: #f3f8ff; --hero-b: #ffffff; --hero-glow: #dbeafe; --hero-edge: #d5e3f2;
+  --art-line: #2154ae; --art-paper: #edf6ff; --art-grid: #c9dcf3;
+
+  --r-sm: 8px; --r-md: 10px; --r-lg: 18px; --r-xl: 18px; --r-pill: 999px;
+  --sh-1: none;
+  --sh-2: 0 1px 2px rgb(15 23 42 / .04), 0 8px 22px -14px rgb(30 64 175 / .22);
+  --sh-3: 0 2px 4px rgb(15 23 42 / .05), 0 22px 48px -20px rgb(30 64 175 / .34);
+  --sh-primary: none;
+
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-spring: cubic-bezier(.34, 1.36, .64, 1);
+  --d-press: 110ms; --d-fast: 160ms; --d-base: 220ms; --d-slow: 420ms;
+
+  --header-h: 72px;
+  --page: 1232px;
+  --gap: 20px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-canvas: #0b111a;
+  --c-surface: #131c29;
+  --c-surface-2: #192537;
+  --c-surface-3: #22324a;
+  --c-line: #29394d;
+  --c-line-strong: #345479;
+  --c-ink: #f8fafc;
+  --c-ink-2: #dbe4f0;
+  --c-muted: #becde0;
+  --c-faint: #93a4bb;
+  --c-brand: #90beff;
+  --c-on-ink: #0b111a;
+  --c-primary: #70a5ff;
+  --c-primary-hover: #90beff;
+  --c-primary-press: #b9d5ff;
+  --c-primary-soft: #1b3351;
+  --c-primary-soft-hover: #22406a;
+  --c-primary-tint: #172e4e;
+  --c-on-primary: #0b111a;
+  --c-link: #90beff;
+  --c-accent: #fb923c;
+  --c-accent-hover: #fdab6b;
+  --c-accent-soft: #392619;
+  --c-accent-edge: #5c3a20;
+  --c-accent-ink: #ffb17e;
+  --c-on-accent: #1c0d02;
+  --c-algebra: #70a5ff;  --c-algebra-soft: #1b3351;  --c-algebra-ink: #b9d5ff;
+  --c-geometry: #4ed3a6; --c-geometry-soft: #123329; --c-geometry-ink: #94ecc9; --c-geometry-edge: #1c4a3b;
+  --c-violet: #b794ff;   --c-violet-soft: #2a2150;   --c-violet-ink: #d8c6ff;   --c-violet-edge: #3b2f6c;
+  --c-teal: #4cc9d6;     --c-teal-soft: #10333a;     --c-teal-ink: #9be6ee;     --c-teal-edge: #1a4850;
+  --c-amber: #f5b64a;    --c-amber-soft: #382a0e;    --c-amber-ink: #f8d184;
+  --c-rose: #ff8aa3;     --c-rose-soft: #3b1c27;     --c-rose-ink: #ffc0cd;
+  --c-flame: #fb923c;    --c-flame-soft: #392619;
+  --c-success: #84e6a7;  --c-success-soft: #18372f;  --c-success-edge: #2b5c48;
+  --c-warning: #f5b64a;  --c-warning-soft: #382a0e;  --c-warning-ink: #f8d184;
+  --c-error: #ffa4aa;    --c-error-soft: #41212a;    --c-error-edge: #6a3340;
+  --c-glass: rgb(19 28 41 / .82);
+  --c-scrim: rgb(2 6 14 / .62);
+  --hero-a: #152236; --hero-b: #131c29; --hero-glow: #1b3351; --hero-edge: #29394d;
+  --art-line: #81aeff; --art-paper: #1a2d46; --art-grid: #2d4a6d;
+  --sh-2: 0 1px 2px rgb(0 0 0 / .3), 0 12px 30px -14px rgb(0 0 0 / .6);
+  --sh-3: 0 2px 4px rgb(0 0 0 / .3), 0 24px 52px -20px rgb(0 0 0 / .75);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --c-canvas: #0b111a;
+    --c-surface: #131c29;
+    --c-surface-2: #192537;
+    --c-surface-3: #22324a;
+    --c-line: #29394d;
+    --c-line-strong: #345479;
+    --c-ink: #f8fafc;
+    --c-ink-2: #dbe4f0;
+    --c-muted: #becde0;
+    --c-faint: #93a4bb;
+    --c-brand: #90beff;
+    --c-on-ink: #0b111a;
+    --c-primary: #70a5ff;
+    --c-primary-hover: #90beff;
+    --c-primary-press: #b9d5ff;
+    --c-primary-soft: #1b3351;
+    --c-primary-soft-hover: #22406a;
+    --c-primary-tint: #172e4e;
+    --c-on-primary: #0b111a;
+    --c-link: #90beff;
+    --c-accent: #fb923c;
+    --c-accent-hover: #fdab6b;
+    --c-accent-soft: #392619;
+    --c-accent-edge: #5c3a20;
+    --c-accent-ink: #ffb17e;
+    --c-on-accent: #1c0d02;
+    --c-algebra: #70a5ff;  --c-algebra-soft: #1b3351;  --c-algebra-ink: #b9d5ff;
+    --c-geometry: #4ed3a6; --c-geometry-soft: #123329; --c-geometry-ink: #94ecc9; --c-geometry-edge: #1c4a3b;
+    --c-violet: #b794ff;   --c-violet-soft: #2a2150;   --c-violet-ink: #d8c6ff;   --c-violet-edge: #3b2f6c;
+    --c-teal: #4cc9d6;     --c-teal-soft: #10333a;     --c-teal-ink: #9be6ee;     --c-teal-edge: #1a4850;
+    --c-amber: #f5b64a;    --c-amber-soft: #382a0e;    --c-amber-ink: #f8d184;
+    --c-rose: #ff8aa3;     --c-rose-soft: #3b1c27;     --c-rose-ink: #ffc0cd;
+    --c-flame: #fb923c;    --c-flame-soft: #392619;
+    --c-success: #84e6a7;  --c-success-soft: #18372f;  --c-success-edge: #2b5c48;
+    --c-warning: #f5b64a;  --c-warning-soft: #382a0e;  --c-warning-ink: #f8d184;
+    --c-error: #ffa4aa;    --c-error-soft: #41212a;    --c-error-edge: #6a3340;
+    --c-glass: rgb(19 28 41 / .82);
+    --c-scrim: rgb(2 6 14 / .62);
+    --hero-a: #152236; --hero-b: #131c29; --hero-glow: #1b3351; --hero-edge: #29394d;
+    --art-line: #81aeff; --art-paper: #1a2d46; --art-grid: #2d4a6d;
+    --sh-2: 0 1px 2px rgb(0 0 0 / .3), 0 12px 30px -14px rgb(0 0 0 / .6);
+    --sh-3: 0 2px 4px rgb(0 0 0 / .3), 0 24px 52px -20px rgb(0 0 0 / .75);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+html, body { background: var(--c-canvas); }
+body { color: var(--c-ink); font-size: .9375rem; letter-spacing: -.012em; }
+::selection { background: rgb(37 99 235 / .2); color: var(--c-ink); }
+body :is(h1, h2, h3, h4) { color: var(--c-ink); font-weight: 800; letter-spacing: -.032em; }
+body a { color: var(--c-link); }
+body :is(button, a, summary, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--c-primary);
+  outline-offset: 2px;
+}
+body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):focus-visible {
+  outline: none;
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 4px rgb(37 99 235 / .16);
+}
+:root[data-theme="dark"] body :is(input, textarea, select):focus-visible { box-shadow: 0 0 0 4px rgb(112 165 255 / .22); }
+
+/* --------------------------------------------------------------------------
+   Buttons: orange for the one main action, white outline, soft blue.
+   -------------------------------------------------------------------------- */
+body :is(.ah-btn, .button, .admin-button, .home-lesson-continue, .sky-btn) {
+  min-height: 44px;
+  border-radius: var(--r-md);
+  font-weight: 700;
+}
+body :is(.ah-btn--primary, .button.button-primary, .home-lesson-continue, .admin-button--primary, .sky-btn--primary) {
+  color: var(--c-on-accent);
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+}
+@media (hover: hover) {
+  body :is(.ah-btn--primary, .button.button-primary, .home-lesson-continue, .admin-button--primary, .sky-btn--primary):hover:not(:disabled) {
+    color: var(--c-on-accent);
+    background: var(--c-accent-hover);
+    border-color: var(--c-accent-hover);
+  }
+}
+body :is(.ah-btn--soft, .sky-btn--soft) {
+  color: var(--c-primary-press);
+  background: var(--c-primary-soft);
+  border: 1px solid var(--c-line-strong);
+}
+:root[data-theme="dark"] body :is(.ah-btn--soft, .sky-btn--soft) { color: var(--c-primary-press); }
+@media (hover: hover) { body :is(.ah-btn--soft, .sky-btn--soft):hover:not(:disabled) { background: var(--c-primary-soft-hover); } }
+body :is(.sky-btn--blue) { color: var(--c-on-primary); background: var(--c-primary); border-color: var(--c-primary); }
+@media (hover: hover) { body .sky-btn--blue:hover:not(:disabled) { background: var(--c-primary-hover); border-color: var(--c-primary-hover); } }
+body :is(.sky-btn--warm) { color: var(--c-accent-ink); background: var(--c-accent-soft); border: 1px solid var(--c-accent-edge); }
+@media (hover: hover) { body .sky-btn--warm:hover:not(:disabled) { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); } }
+body .sky-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 18px; border: 1px solid var(--c-line-strong);
+  background: var(--c-surface); color: var(--c-ink);
+  font: 700 var(--t-base)/1.2 var(--f-ui); text-decoration: none; cursor: pointer;
+  transition: transform var(--d-press) var(--ease-out), background-color var(--d-fast) ease,
+    border-color var(--d-fast) ease, color var(--d-fast) ease;
+  -webkit-tap-highlight-color: transparent;
+}
+body .sky-btn--sm { min-height: 38px; padding: 0 14px; font-size: var(--t-sm); }
+body .sky-btn .ah-icon, body .sky-btn svg { width: 18px; height: 18px; flex: none; }
+body .sky-btn:active:not(:disabled) { transform: scale(.97); }
+body .sky-btn:disabled { opacity: .55; cursor: not-allowed; }
+
+/* --------------------------------------------------------------------------
+   Surfaces, chips, meters
+   -------------------------------------------------------------------------- */
+body :is(.ah-panel, .sky-card) {
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  box-shadow: var(--sh-1);
+}
+body .sky-card { display: grid; gap: 16px; padding: 24px; min-width: 0; }
+body .sky-card__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+body .sky-card__head h2 { margin: 0; font-size: 1.3125rem; line-height: 1.25; }
+body .sky-card__head small { color: var(--c-muted); font-size: var(--t-sm); font-weight: 600; white-space: nowrap; }
+body .sky-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--c-link); font-size: var(--t-sm); font-weight: 700; text-decoration: none;
+  background: none; border: 0; padding: 0; cursor: pointer;
+}
+body .sky-link svg { width: 16px; height: 16px; transition: transform var(--d-fast) var(--ease-out); }
+@media (hover: hover) { body .sky-link:hover svg { transform: translateX(2px); } }
+
+body .sky-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 28px; padding: 0 10px;
+  border-radius: 8px;
+  background: var(--c-primary-soft); color: var(--c-primary-press);
+  font-size: var(--t-xs); font-weight: 750; white-space: nowrap;
+}
+body .sky-chip svg { width: 15px; height: 15px; }
+body .sky-chip--plain { background: transparent; color: var(--c-muted); padding: 0; }
+body .sky-chip--outline { background: var(--c-surface); border: 1px solid var(--c-line-strong); color: var(--c-ink-2); }
+body .sky-badge {
+  display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px;
+  border-radius: 7px; background: var(--c-accent-soft); color: var(--c-accent-ink);
+  font-size: var(--t-xs); font-weight: 800; font-variant-numeric: tabular-nums;
+}
+
+/* Subject tiles: a tinted square with a line icon. */
+body .sky-tile {
+  --tone: var(--c-algebra); --tone-soft: var(--c-algebra-soft);
+  display: inline-grid; place-items: center; flex: none;
+  width: 48px; height: 48px; border-radius: 12px;
+  background: var(--tone-soft); color: var(--tone);
+}
+body .sky-tile svg { width: 24px; height: 24px; }
+body .sky-tile--sm { width: 36px; height: 36px; border-radius: 10px; }
+body .sky-tile--sm svg { width: 19px; height: 19px; }
+body .sky-tile--geometry { --tone: var(--c-geometry); --tone-soft: var(--c-geometry-soft); }
+body .sky-tile--sat { --tone: var(--c-primary); --tone-soft: var(--c-primary-soft); }
+body .sky-tile--ort { --tone: var(--c-violet); --tone-soft: var(--c-violet-soft); }
+body .sky-tile--ielts { --tone: var(--c-rose); --tone-soft: var(--c-rose-soft); }
+body .sky-tile--review { --tone: var(--c-accent-ink); --tone-soft: var(--c-accent-soft); }
+
+/* Progress bar: the fill grows from the left with transform, never width. */
+body .sky-bar {
+  position: relative; display: block; height: 8px; overflow: hidden;
+  border-radius: var(--r-pill); background: var(--c-surface-3);
+}
+body .sky-bar > i {
+  position: absolute; inset: 0; border-radius: inherit; background: var(--c-primary);
+  transform: scaleX(var(--value, 0)); transform-origin: left center;
+}
+body .sky-segments { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+body .sky-segments > i { height: 6px; border-radius: var(--r-pill); background: var(--c-surface-3); overflow: hidden; position: relative; }
+body .sky-segments > i::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--c-primary);
+  transform: scaleX(0); transform-origin: left center;
+}
+body .sky-segments > i.is-done::after { transform: scaleX(1); }
+
+/* Page frame and headings */
+body .sky-page { display: grid; gap: var(--gap); min-width: 0; }
+body .sky-page__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; min-height: 44px; }
+body .sky-page__head h1 { margin: 0; font-size: 1.875rem; line-height: 1.2; }
+body .sky-page__title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+body .sky-muted { color: var(--c-muted); }
+body .sky-meta { display: inline-flex; align-items: center; gap: 6px; color: var(--c-muted); font-size: var(--t-sm); }
+body .sky-meta svg { width: 15px; height: 15px; }
+body .sky-dot::before { content: "•"; margin: 0 2px; color: var(--c-faint); }
+
+/* Segmented filters: a row of pills with one sliding selection. */
+body .sky-filters {
+  position: relative; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0;
+}
+body .sky-filter {
+  position: relative; z-index: 1;
+  min-height: 40px; padding: 0 16px;
+  border: 1px solid var(--c-line-strong); border-radius: var(--r-pill);
+  background: var(--c-surface); color: var(--c-ink);
+  font: 700 var(--t-sm)/1 var(--f-ui); cursor: pointer; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: color var(--d-fast) ease, background-color var(--d-fast) ease, border-color var(--d-fast) ease, transform var(--d-press) var(--ease-out);
+}
+body .sky-filter[aria-pressed="true"], body .sky-filter[aria-current="page"], body .sky-filter.is-selected {
+  background: var(--c-primary-soft); border-color: var(--c-line-strong); color: var(--c-primary-press);
+}
+body .sky-filter:active { transform: scale(.97); }
+body .sky-filter:disabled { opacity: .55; cursor: not-allowed; }
+
+body .sky-empty { margin: 0; color: var(--c-muted); font-size: var(--t-sm); line-height: 1.55; }
+
+/* The wordmark keeps its letterforms and takes the brand blue. */
+body img[src*="ahabito-wordmark"] { filter: url(#ah-wordmark-sky) !important; }
+:root[data-theme="dark"] body img[src*="ahabito-wordmark"] { filter: url(#ah-wordmark-sky-dark) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body img[src*="ahabito-wordmark"] { filter: url(#ah-wordmark-sky-dark) !important; } }
