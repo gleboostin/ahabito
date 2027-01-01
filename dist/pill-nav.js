@@ -30,25 +30,41 @@ export function createPillNav(nav){
     // allowed to measure the active pill again.
     paused=false;
     active=Math.max(0,Math.min(index,links.length-1));
-    indicator.style.transition=animate&&!reduced?`transform .36s ${ease},width .36s ${ease},opacity .12s ease`:'none';
+    indicator.style.transition=animate&&!reduced?`transform .36s ${ease},opacity .12s ease`:'none';
     measure();
   };
+  // A finger has no hover: on touch, pointerover/pointerleave arrive around the
+  // tap itself and would pull the pill back to the old route before the new one
+  // renders. Touch and pen taps move the pill through onTap instead.
+  const touchLike=event=>event?.pointerType==='touch'||event?.pointerType==='pen';
   const onOver=event=>{
+    if(touchLike(event))return;
     const link=event.target.closest?.('[data-nav-key]');
     if(!link||!nav.contains(link))return;
     hovered=links.indexOf(link);if(hovered<0)return;
     links.forEach(item=>item===link?item.setAttribute('data-hover','true'):item.removeAttribute('data-hover'));
-    indicator.style.transition=reduced?'none':`transform .32s ${ease},width .32s ${ease},opacity .12s ease`;
+    indicator.style.transition=reduced?'none':`transform .32s ${ease},opacity .12s ease`;
     measure();
   };
-  const onLeave=()=>{hovered=-1;links.forEach(item=>item.removeAttribute('data-hover'));measure();};
+  const onLeave=event=>{if(touchLike(event))return;hovered=-1;links.forEach(item=>item.removeAttribute('data-hover'));measure();};
   const onFocusOut=event=>{if(!nav.contains(event.relatedTarget))onLeave();};
+  // Start the slide on the tap itself, before the route renders. The transform
+  // transition then runs on the compositor while the new page is being built.
+  const onTap=event=>{
+    if(event.defaultPrevented||event.button>0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    const link=event.target.closest?.('[data-nav-key]');
+    const index=link&&nav.contains(link)?links.indexOf(link):-1;
+    if(index<0)return;
+    hovered=-1;links.forEach(item=>item.removeAttribute('data-hover'));
+    setActive(index);
+  };
   const onVisibility=()=>{paused=doc.hidden;if(!paused)measure();};
   const onReduced=event=>{reduced=event.matches;setActive(active,{animate:false});};
   nav.addEventListener('pointerover',onOver);
   nav.addEventListener('focusin',onOver);
   nav.addEventListener('focusout',onFocusOut);
   nav.addEventListener('pointerleave',onLeave);
+  nav.addEventListener('click',onTap);
   doc.addEventListener('visibilitychange',onVisibility);
   media?.addEventListener?.('change',onReduced);
   const observer=win.ResizeObserver?new win.ResizeObserver(measure):null;
@@ -59,6 +75,6 @@ export function createPillNav(nav){
   return {setActive,refresh:measure,suspend(){paused=true;},destroy(){
     if(destroyed)return;destroyed=true;observer?.disconnect();win.removeEventListener('resize',measure);
     doc.removeEventListener('visibilitychange',onVisibility);media?.removeEventListener?.('change',onReduced);
-    nav.removeEventListener('pointerover',onOver);nav.removeEventListener('focusin',onOver);nav.removeEventListener('focusout',onFocusOut);nav.removeEventListener('pointerleave',onLeave);
+    nav.removeEventListener('pointerover',onOver);nav.removeEventListener('focusin',onOver);nav.removeEventListener('focusout',onFocusOut);nav.removeEventListener('pointerleave',onLeave);nav.removeEventListener('click',onTap);
   }};
 }

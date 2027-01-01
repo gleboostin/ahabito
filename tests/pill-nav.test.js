@@ -43,3 +43,20 @@ test('PillNav positions a visible pill, switches active links after suspension a
   pill.destroy();
   assert.equal(nav.handlers.has('focusout'),false);
 });
+
+test('PillNav slides on the tap itself and ignores touch hover around it',()=>{
+  const {nav,links,indicator}=fixture(),pill=createPillNav(nav);
+  pill.setActive(0,{animate:false});
+  nav.handlers.get('pointerover')({pointerType:'touch',target:{closest:()=>links[3]}});
+  assert.equal(links[3].attrs.has('data-hover'),false,'a finger does not hover');
+  assert.match(indicator.style.transform,/translate3d\(0px/);
+  nav.handlers.get('click')({button:0,target:{closest:()=>links[3]}});
+  assert.match(indicator.style.transform,/translate3d\(264px/,'the pill moves before the route renders');
+  assert.doesNotMatch(indicator.style.transition,/width/,'only compositor-friendly properties animate');
+  nav.handlers.get('pointerleave')({pointerType:'touch'});
+  assert.match(indicator.style.transform,/translate3d\(264px/,'lifting the finger does not pull the pill back');
+  nav.handlers.get('click')({button:0,metaKey:true,target:{closest:()=>links[1]}});
+  assert.match(indicator.style.transform,/translate3d\(264px/,'a modified click opens elsewhere and keeps the pill');
+  pill.destroy();
+  assert.equal(nav.handlers.has('click'),false);
+});

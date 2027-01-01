@@ -42,6 +42,11 @@ import { bindThemeToggle } from './theme.js';
 const root = document.querySelector('#app');
 const dialog = document.querySelector('#leave-dialog');
 const interfaceMotion = createInterfaceMotion(document,window);
+let bottomNavTapAt = -Infinity, deferredRouteFrame = 0;
+function cancelDeferredRoute() {
+  if (deferredRouteFrame) cancelAnimationFrame(deferredRouteFrame);
+  deferredRouteFrame = 0;
+}
 let state;
 let storageWorking = true;
 try { state = readState(localStorage.getItem(STORAGE_KEY), lessons); }
@@ -495,6 +500,7 @@ function updateBottomNavigation(page) {
   bottomNavVisible = true;
 }
 function renderRoute(next, focus = true) {
+  cancelDeferredRoute();
   const previousRoute = route;
   homeRenderGeneration++;
   homeController?.destroy(); homeController = null;
@@ -977,6 +983,24 @@ function updateResults() {
   const filtered = searchLessons(lessons, filters);
   document.querySelector('#topic-results').innerHTML = topicResults(state,filtered);
 }
+// A tap on the bottom navigation starts the pill's slide at once. The route
+// then renders one frame later, so the slide is already on the compositor and
+// building the next page cannot freeze it at the old tab.
+document.querySelector('#bottom-nav-root')?.addEventListener?.('click', event => {
+  if (event.target.closest?.('.pill-nav__item')) bottomNavTapAt = performance.now();
+});
+function renderRouteSoon(next) {
+  if (performance.now() - bottomNavTapAt > 400 || typeof requestAnimationFrame !== 'function') { renderRoute(next); return; }
+  bottomNavTapAt = -Infinity;
+  cancelDeferredRoute();
+  deferredRouteFrame = requestAnimationFrame(() => {
+    deferredRouteFrame = requestAnimationFrame(() => {
+      deferredRouteFrame = 0;
+      // A later hash change wins over the one this frame was scheduled for.
+      renderRoute(normalizeRoute(location.hash));
+    });
+  });
+}
 window.addEventListener('hashchange', () => {
   const next = normalizeRoute(location.hash);
   if(!accountsReady)return;
@@ -984,7 +1008,7 @@ window.addEventListener('hashchange', () => {
   if (unfinished() && next !== route && next !== `lesson/${session.lessonId}`) {
     history.replaceState(null, '', `#${route}`);
     requestRoute(next);
-  } else renderRoute(next);
+  } else renderRouteSoon(next);
 });
 document.addEventListener('click', (event) => {
   const link = event.target.closest('a[href^="#"]');
