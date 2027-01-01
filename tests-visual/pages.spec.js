@@ -7,7 +7,9 @@ import { readFileSync } from 'node:fs';
 const guestState = readFileSync(new URL('./fixtures/guest-state.json', import.meta.url), 'utf8');
 
 const pages = [
-  ['home', 'today', '.ah-dash'],
+  ['home', 'today', '.sky-today'],
+  ['courses', 'courses', '.sky-courses'],
+  ['lesson', 'lesson/algebra-8-square-roots', '.sky-lesson'],
   ['subject', 'subject/algebra', '.subject-space'],
   ['grade', 'class/8', '.subject-section'],
   ['topics', 'topics', '.library-grid'],
@@ -21,7 +23,7 @@ const pages = [
   ['theory', 'theory/algebra-8-rational-expressions', '.theory-reader'],
   ['exam-stub', 'exam/nct', '.exam-space'],
 ];
-const widths = [['desktop', 1440, 900], ['tablet', 820, 1100], ['phone', 390, 844]];
+const widths = [['desktop', 1440, 900], ['tablet', 820, 1100], ['phone', 390, 844], ['small-phone', 320, 640]];
 const themes = ['light', 'dark'];
 
 for (const theme of themes) {

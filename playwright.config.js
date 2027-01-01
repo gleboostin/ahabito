@@ -15,7 +15,7 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never', outputFolder: 'artifacts/visual-report' }]] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
-    // Reduced motion makes the entrance, 3D scene and smooth scrolling deterministic.
+    // Reduced motion makes page entrances, fills and answer feedback deterministic.
     reducedMotion: 'reduce',
     locale: 'ru-RU',
     timezoneId: 'Europe/Moscow',

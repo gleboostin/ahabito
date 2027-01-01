@@ -993,3 +993,5 @@ body dialog.student-card::backdrop { background: var(--c-scrim); animation: sky-
   body dialog.student-card::backdrop { animation: none !important; }
   body :is(.button, .ah-btn, .sky-tabs__link, .sky-streak, .chat-select-contact, .answer-option, .student-card-opener):active:not(:disabled) { transform: none; }
 }
+/* Account tiles keep white text, so they sit on the deep blue in both themes. */
+body .acc-tile--blue { background: #1d4ed8; }

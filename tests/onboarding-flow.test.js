@@ -326,7 +326,8 @@ async function launch(raw, hash = '#today', writable = true, reducedMotion = tru
       bootTimeout=setTimeout(()=>reject(new Error('The account session must finish loading before onboarding assertions.')),1000);
     })]);
   } finally { clearTimeout(bootTimeout); }
-  assert.deepEqual(accountRequests,[{path:'/api/auth/session',method:'GET'},...(accountUser?[{path:'/api/account/progress',method:'GET'}]:[]),{path:'/api/content/guides',method:'GET'}]);
+  // «Лидеры рейтинга» on «Сегодня» reads /api/rating on its own once a signed-in home renders.
+  assert.deepEqual(accountRequests.filter(request => request.path !== '/api/rating'),[{path:'/api/auth/session',method:'GET'},...(accountUser?[{path:'/api/account/progress',method:'GET'}]:[]),{path:'/api/content/guides',method:'GET'}]);
   return {
     saved: () => saved,
     storageWrites: () => storageWrites,

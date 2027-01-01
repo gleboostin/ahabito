@@ -27,9 +27,10 @@ test('without a configured model the tutor says so, keeps the question and sends
   await expect(page.locator('#tutor-message-input')).toHaveValue('Что такое $x^2$?');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-  // The bottom navigation opens the same chat.
+  // The account menu in the header opens the same chat.
   await page.goto('/#today');
-  await page.locator('nav').getByRole('link', { name: 'Уроки' }).click();
+  await page.locator('[aria-controls="sky-account-menu"]').click();
+  await page.locator('#sky-account-menu').getByRole('link', { name: /ИИ-репетитор/ }).click();
   await expect(page.locator('.tutor-error')).toContainText('не подключён');
 
   expect(tutorRequests).toEqual([]);
