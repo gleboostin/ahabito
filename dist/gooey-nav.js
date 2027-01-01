@@ -11,7 +11,7 @@ const ease = t => 1 - (1 - t) ** 3;
 export function activeNavIndex(route) {
   const key = String(route ?? '').replace(/^#\/?/, '').replace(/^\//, '');
   if (key === '' || key === 'today') return 0;
-  if (key === 'courses' || key === 'topics' || key === 'plan' || key.startsWith('lesson/') || key.startsWith('class/') || key.startsWith('theory/') || key.startsWith('subject/') || key.startsWith('exam/')) return 1;
+  if (key === 'courses' || key.startsWith('courses/') || key === 'topics' || key === 'plan' || key.startsWith('lesson/') || key.startsWith('class/') || key.startsWith('theory/') || key.startsWith('subject/') || key.startsWith('exam/')) return 1;
   if (key === 'adaptive' || key.startsWith('adaptive/') || key === 'learning' || key.startsWith('learning/')) return 2;
   if (key === 'classroom') return 3;
   if (key === 'assistant' || key === 'chat' || key.startsWith('chat/')) return 4;

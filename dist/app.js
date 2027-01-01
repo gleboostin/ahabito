@@ -37,7 +37,8 @@ import { accountPeriodView, accountHeroIdentity, accountSessionRows } from './ac
 import { mountTodayLeaders } from './today-view.js';
 import { bindThemeToggle } from './theme.js';
 import { createSkyHeader } from './sky-header.js';
-import { writeCourseFilter } from './course-filter.js';
+import { writeCourseFilter, readCourseFilter } from './course-filter.js';
+import { coursesView, coursesGrade } from './courses-view.js';
 
 const root = document.querySelector('#app');
 const dialog = document.querySelector('#leave-dialog');
@@ -399,6 +400,7 @@ function normalizeRoute(hash) {
   if (['adaptive','adaptive/map','learning','classroom'].includes(value)) return value;
   if (/^learning\/(school|sat|ielts|state-exams)$/.test(value)) return value;
   if (/^class\/(7|8|9|10|11)$/.test(value)) return value;
+  if (/^courses\/(7|8|9|10|11)$/.test(value)) return value;
   if (/^subject\/(algebra|geometry)$/.test(value)) return value;
   // Exam directions: announced ones open a stub, active ones their own module.
   if (value.startsWith('exam/')) return examRoute(value.slice(5)) ?? 'today';
@@ -618,7 +620,8 @@ function renderRoute(next, focus = true) {
       : next === 'assistant' ? ''
       : next === 'rating' ? ratingView()
       : next === 'chat' || next.startsWith('chat/') ? ''
-      : next === 'plan' || next === 'courses' ? learningPlanView(state,lessons)
+      : next === 'plan' ? learningPlanView(state,lessons)
+      : next === 'courses' || next.startsWith('courses/') ? coursesView(state,lessons,{grade:coursesGrade(next,state.learner?.profile?.grade ?? state.grade),course:readCourseFilter(),ownGrade:Number(state.learner?.profile?.grade)})
       : next === 'classes' ? ''
       : next.startsWith('subject/') ? subjectSpaceView(state,stats,lessons,next.slice(8))
       : next.startsWith('exam/') ? examView(next.slice(5))
@@ -696,7 +699,7 @@ function renderRoute(next, focus = true) {
       const note = main.querySelector('.storage-note');
       note.textContent = 'Сохранение в браузере недоступно. Прогресс хранится только до закрытия страницы.';
     }
-    document.title = `${next.startsWith('subject/') ? (next.slice(8) === 'algebra' ? 'Алгебра' : 'Геометрия') : next.startsWith('exam/') ? (directionById(next.slice(5))?.title ?? 'Экзамены') : next.startsWith('theory/') ? `${lessonText(lessons.find(l=>l.id === next.slice(7)).title)} — теория` : next.startsWith('class/') ? `${state.grade} класс` : next.startsWith('chat/') ? 'Чат' : ({today:'Сегодня',courses:'Курсы',plan:'Учебный план',classes:'ИИ-репетитор',topics:'Поиск тем',review:'Повторение',progress:'Прогресс',assistant:'Чат',chat:'Чат',rating:'Рейтинг',account:'Мой аккаунт'})[next]} · Ahabito`;
+    document.title = `${next.startsWith('subject/') ? (next.slice(8) === 'algebra' ? 'Алгебра' : 'Геометрия') : next.startsWith('exam/') ? (directionById(next.slice(5))?.title ?? 'Экзамены') : next.startsWith('theory/') ? `${lessonText(lessons.find(l=>l.id === next.slice(7)).title)} — теория` : next.startsWith('class/') ? `${state.grade} класс` : next.startsWith('chat/') ? 'Чат' : next.startsWith('courses/') ? 'Курсы' : ({today:'Сегодня',courses:'Курсы',plan:'Учебный план',classes:'ИИ-репетитор',topics:'Поиск тем',review:'Повторение',progress:'Прогресс',assistant:'Чат',chat:'Чат',rating:'Рейтинг',account:'Мой аккаунт'})[next]} · Ahabito`;
     if (next==='adaptive' || next==='adaptive/map') document.title='Адаптивная практика · Ahabito';
     if (next==='learning' || next.startsWith('learning/')) document.title='Учебные материалы · Ahabito';
     if (next==='classroom') document.title='Мои классы · Ahabito';

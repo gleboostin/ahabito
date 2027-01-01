@@ -702,3 +702,50 @@ body .sky-ask .home-search-submit:active { transform: scale(.94); }
 }
 body .sky-link { white-space: nowrap; }
 @media (max-width: 520px) { body .sky-card__head h2 { font-size: 1.125rem; } }
+
+/* --------------------------------------------------------------------------
+   «Курсы»
+   -------------------------------------------------------------------------- */
+body .sky-courses__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+body .sky-filter small { color: var(--c-muted); font-size: 11px; font-weight: 650; }
+body .sky-filter svg { width: 15px; height: 15px; color: var(--c-muted); }
+body .sky-grades { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--c-line-strong); border-radius: 12px; background: var(--c-surface); }
+body .sky-grades__link {
+  display: inline-grid; place-items: center; min-width: 40px; height: 34px; padding: 0 8px; border-radius: 9px;
+  color: var(--c-muted); font-weight: 750; font-size: var(--t-sm); text-decoration: none;
+  transition: background-color var(--d-fast) ease, color var(--d-fast) ease;
+}
+body .sky-grades__link[aria-current="page"] { background: var(--c-primary); color: var(--c-on-primary); }
+@media (hover: hover) { body .sky-grades__link:not([aria-current]):hover { background: var(--c-surface-2); color: var(--c-ink); } }
+body .sky-grades::before { content: "Класс"; align-self: center; padding: 0 8px 0 6px; color: var(--c-muted); font-size: var(--t-xs); font-weight: 700; }
+
+body .sky-courses__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+body .sky-module { gap: 14px; }
+body .sky-module__head { display: flex; align-items: center; gap: 14px; min-width: 0; }
+body .sky-module__title { display: grid; gap: 2px; flex: 1; min-width: 0; }
+body .sky-module__title small { color: var(--c-muted); font-size: var(--t-xs); font-weight: 650; }
+body .sky-module__title strong { font-size: 1.125rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; overflow-wrap: anywhere; }
+body .sky-module__percent { font-size: 1.125rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+body .sky-module__lessons { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--c-line); }
+body .sky-module__lesson { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 12px 0; border-bottom: 1px solid var(--c-line); }
+body .sky-module__lesson:last-child { border-bottom: 0; padding-bottom: 0; }
+body .sky-module__lesson .sky-row__text strong { font-size: var(--t-sm); }
+body .sky-module__action { flex: none; min-height: 36px; padding: 0 4px; border-radius: 8px; }
+body .sky-status { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid var(--c-line-strong); color: var(--c-on-primary); }
+body .sky-status--active { border-color: var(--c-primary); box-shadow: inset 0 0 0 3px var(--c-surface), inset 0 0 0 8px var(--c-primary-soft); }
+body .sky-status--done { border-color: var(--c-primary); background: var(--c-primary); }
+body .sky-status svg { width: 13px; height: 13px; stroke-width: 3; }
+body .sky-courses__more { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+@media (max-width: 900px) { body .sky-courses__grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  body .sky-courses__more { grid-template-columns: minmax(0, 1fr); }
+  body .sky-filters { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 2px 16px 6px; scrollbar-width: none; }
+  body .sky-filters::-webkit-scrollbar { display: none; }
+  body .sky-filter { flex: none; }
+  body .sky-grades { width: 100%; justify-content: space-between; }
+  body .sky-grades__link { min-width: 0; flex: 1; }
+  body .sky-module__lesson { flex-wrap: wrap; gap: 4px 12px; }
+  body .sky-module__lesson .sky-row__text { flex-basis: calc(100% - 36px); }
+  body .sky-module__action { margin-left: 34px; }
+}
+body .sky-page { grid-template-columns: minmax(0, 1fr); }

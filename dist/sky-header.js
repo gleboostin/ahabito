@@ -110,6 +110,8 @@ export function createSkyHeader({ doc = globalThis.document, win = globalThis.wi
       if (opening) popover.querySelector('button:not([aria-disabled]), a')?.focus({ preventScroll: true });
       return;
     }
+    const chip = target.closest('[data-course-filter]');
+    if (chip && !chip.disabled) { onCourse(chip.dataset.courseFilter || ''); return; }
     const course = target.closest('[data-course]');
     if (course && course.closest('[data-sky-menu]')) { closeMenus(); onCourse(course.dataset.course || ''); return; }
     if (!target.closest('[data-sky-popover]') || target.closest('a')) closeMenus();
