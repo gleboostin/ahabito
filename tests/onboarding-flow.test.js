@@ -1612,7 +1612,11 @@ test('Lessons opens a collapsible chat; real progress keeps the registered grade
   initial.xp = 45;
   let app = await launch(JSON.stringify(initial));
   assert.equal(location.hash,'#today');
-  assert.doesNotMatch(app.main(),/data-action="choose-subject"|data-lesson=/);
+  // «Сегодня» offers lessons of the registered class, never of a browsed one.
+  assert.doesNotMatch(app.main(),/data-action="choose-subject"/);
+  assert.match(app.main(),/<span class="sky-chip sky-chip--outline">8 класс<\/span>/);
+  assert.match(app.main(),/data-lesson="[a-z]+-8-/);
+  assert.doesNotMatch(app.main(),/data-lesson="[a-z]+-11-/);
   assert.match(app.main(),/id="home-search-form"/);
   assert.equal(app.saved(),JSON.stringify(initial),'Reading home does not choose a subject or change learning state');
   await app.navigate('#classes');

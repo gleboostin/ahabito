@@ -20,12 +20,17 @@ test('new learners choose either subject before the lessons dashboard assigns a 
   assert.match(html, /Выбери предмет для начала/);
 });
 
-test('the information home has no decorative renders and leaves study controls in lessons', () => {
+test('the home shows real study data from the pack without decorative renders', () => {
   const state = selectStudySubject(initial(), 'algebra');
   const html = todayView(state, getStats(state, lessons), lessons);
-  assert.match(html, /mentor-hero/);
-  assert.doesNotMatch(html, /math-orbit|\.webp/);
-  assert.doesNotMatch(html, /data-action="choose-subject"|data-lesson=|mentor-subjects|mentor-current/);
+  assert.match(html, /class="sky-page sky-today"/);
+  assert.doesNotMatch(html, /math-orbit|\.webp|mentor-subjects|data-action="choose-subject"/);
+  const ids = [...html.matchAll(/data-lesson="([^"]+)"/g)].map(match => match[1]);
+  assert.ok(ids.length > 0, 'the current and upcoming lessons are offered');
+  assert.ok(ids.every(id => lessons.some(lesson => lesson.id === id)), 'every lesson comes from the active content pack');
+  assert.match(html, /Повторить сегодня/);
+  assert.match(html, /Прогресс недели/);
+  assert.match(html, /id="today-leaders"/);
 });
 
 test('the home greeting prefers the account name without changing the learner profile', () => {

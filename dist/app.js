@@ -19,7 +19,6 @@ import { createInterfaceMotion } from './interface-motion.js';
 import { studySubject, selectStudySubject, validStudySubject } from './subject-study.js';
 import { appRouteFromHash, createTelegramBridge, whenTelegramReady, telegramDisplayName } from './telegram.js';
 import { subjectSpaceView } from './subject-space.js';
-import { createAboutMotion } from './about-motion.js';
 import { toggleTopicChoice } from './topic-choice.js';
 import { createAccountClient } from './account-client.js';
 import { createAccountFlow, accountError } from './account-flow.js';
@@ -35,8 +34,7 @@ import { createTutorConversation, mountTutorChat } from './tutor-chat.js';
 import { mountStudentChat } from './chat-client.js';
 import { mountRating } from './rating-client.js';
 import { accountPeriodView, accountHeroIdentity, accountSessionRows } from './account-profile-view.js';
-import { createHomeData } from './redesign/home-data.js';
-import { syncSmoothScroll } from './redesign/smooth-scroll.js';
+import { mountTodayLeaders } from './today-view.js';
 import { bindThemeToggle } from './theme.js';
 import { createSkyHeader } from './sky-header.js';
 import { writeCourseFilter } from './course-filter.js';
@@ -68,7 +66,6 @@ let assessmentPreparation = null;
 let readyCommit = null;
 let bottomNavEngine = null;
 let bottomNavVisible = false;
-let aboutMotion = null;
 let homeController = null;
 let homeRenderGeneration = 0;
 let tutorController = null;
@@ -117,11 +114,7 @@ const accounts = createAccountClient({
     storageWorking = !value.storageError;
     accountDisplayName = accountName(value.user) || telegramPreviewName;
     if (accountsReady && route === 'today' && (stateChanged || ownerChanged)) {
-      homeController?.update({
-        prompt: homeSearchPrompt(state, accountDisplayName),
-        homeData: createHomeData(state, lessons, { name: accountDisplayName }),
-        ...(ownerChanged ? { initialQuery: '', adaptiveUserId: value.user?.id } : {}),
-      });
+      refreshToday({ keepQuery: !ownerChanged });
     }
     if (accountsReady && stateChanged && route.startsWith('lesson/')) {
       // Rebind the visible controls to the replacement draft after a cloud refresh.
@@ -459,14 +452,9 @@ function setupTelegram() {
     telegramPreviewName = telegramDisplayName(api);
     accountDisplayName = accountName(authState.user) || telegramPreviewName;
     if (route === 'today') {
-      if (homeController) homeController.update({
-        prompt: homeSearchPrompt(state, accountDisplayName),
-        homeData: createHomeData(state, lessons, { name: accountDisplayName }),
-      });
-      else {
-        const prompt = document.querySelector('.home-search-prompt');
-        if (prompt) prompt.textContent = homeSearchPrompt(state, accountDisplayName);
-      }
+      // Only the prompt text changes: a question being typed stays untouched.
+      const prompt = document.querySelector('.home-search-prompt');
+      if (prompt) prompt.textContent = homeSearchPrompt(state, accountDisplayName);
     }
     telegram = createTelegramBridge(api, document);
     telegram.init(() => {
@@ -522,8 +510,6 @@ function renderRoute(next, focus = true) {
   if(route==='auth' && next!==route)authController.unmount();
   readyCommit?.destroy();
   readyCommit = null;
-  aboutMotion?.destroy();
-  aboutMotion = null;
   const motionBefore = interfaceMotion.capture();
   if(next==='admin' && !authState.user)next='auth';
   if(next==='auth' && authState.user)next=authState.user.accountType==='teacher' ? 'classroom' : state.learner.onboarded || authState.canImportGuest?'account':'onboarding';
@@ -540,7 +526,6 @@ function renderRoute(next, focus = true) {
   if (next !== 'assessment') stopAssessmentPreparation();
   if (location.hash !== `#${next}`) history.replaceState(null, '', `#${next}`);
   route = next;
-  syncSmoothScroll(next);
   document.body.classList.toggle('is-today', next === 'today');
   document.body.classList.toggle('is-assistant', next === 'assistant');
   document.body.classList.toggle('is-chat', next === 'chat' || next.startsWith('chat/'));
@@ -725,87 +710,22 @@ function renderRoute(next, focus = true) {
   window.scrollTo({top:0,behavior:'instant'});
   if (next === 'today') {
     const main = document.querySelector('#main-content');
-    const generation = homeRenderGeneration;
-    aboutMotion = createAboutMotion(main, window);
-    // The existing home stays usable while React loads, and remains available
-    // if the optional visual bundle fails or the visitor leaves the route.
-    void import('./redesign/home.jsx').then(({ mountHome }) => {
-      if (generation !== homeRenderGeneration || route !== 'today' || document.querySelector('#main-content') !== main) return;
-      const field = main.querySelector('#home-search-input');
-      let query = field?.value || '';
-      const selectorForFocus = focused => focused?.id === 'home-search-input' ? '#home-search-input'
-        : focused?.id === 'about-title' ? '#about-title'
-        : focused?.matches?.('[data-about-scroll]') ? '[data-about-scroll]'
-        : focused?.matches?.('#home-search-form button[type="submit"]') ? '#home-search-form button[type="submit"]'
-        : ['#topics', '#classes', '#review'].includes(focused?.getAttribute?.('href')) ? `a[href="${focused.getAttribute('href')}"]` : null;
-      let focusSelector = selectorForFocus(document.activeElement);
-      let selectionStart = field?.selectionStart, selectionEnd = field?.selectionEnd;
-      const fallback = main.innerHTML;
-      const trackInput = event => {
-        if (event.target?.id !== 'home-search-input') return;
-        query = event.target.value;
-        selectionStart = event.target.selectionStart; selectionEnd = event.target.selectionEnd;
-      };
-      const trackFocus = event => { focusSelector = main.contains(event.target) ? selectorForFocus(event.target) : null; };
-      const removeTracking = () => { main.removeEventListener('input', trackInput); document.removeEventListener('focusin', trackFocus); };
-      const restoreSearch = () => {
-        const prompt = main.querySelector('.home-search-prompt');
-        if (prompt) prompt.textContent = homeSearchPrompt(state, accountDisplayName);
-        const nextField = main.querySelector('#home-search-input');
-        if (!nextField) return;
-        nextField.value = query;
-        if (focusSelector) {
-          main.querySelector(focusSelector)?.focus({ preventScroll: true });
-        }
-        if (focusSelector === '#home-search-input') {
-          if (Number.isInteger(selectionStart) && Number.isInteger(selectionEnd)) {
-            try { nextField.setSelectionRange(selectionStart, selectionEnd); } catch {}
-          }
-        }
-      };
-      let recoveryPending = false;
-      const recoverHome = () => {
-        if (recoveryPending) return;
-        recoveryPending = true;
-        queueMicrotask(() => {
-          if (generation !== homeRenderGeneration || route !== 'today' || document.querySelector('#main-content') !== main) return;
-          aboutMotion?.destroy(); aboutMotion = null;
-          homeController?.destroy(); homeController = null;
-          removeTracking();
-          main.innerHTML = fallback;
-          aboutMotion = createAboutMotion(main, window);
-          restoreSearch();
-        });
-      };
-      aboutMotion?.destroy(); aboutMotion = null;
-      try {
-        main.addEventListener('input', trackInput);
-        document.addEventListener('focusin', trackFocus);
-        const mounted = mountHome(main, {
-          prompt: homeSearchPrompt(state, accountDisplayName), initialQuery: query, onError: recoverHome,
-          homeData: createHomeData(state, lessons, { name: accountDisplayName }),
-          adaptiveApi: accounts.api, adaptiveUserId: authState.user?.id,
-        });
-        homeController = {
-          update(options) {
-            if (Object.hasOwn(options, 'initialQuery')) {
-              query = String(options.initialQuery ?? '');
-              selectionStart = selectionEnd = null;
-            }
-            try { mounted.update(options); } catch { recoverHome(); }
-          },
-          destroy() { removeTracking(); mounted.destroy(); },
-        };
-        aboutMotion = createAboutMotion(main, window);
-        restoreSearch();
-      } catch {
-        homeController?.destroy(); homeController = null;
-        removeTracking();
-        main.innerHTML = fallback;
-        aboutMotion = createAboutMotion(main, window);
-        restoreSearch();
-      }
-    }).catch(() => {});
+    homeController = mountTodayLeaders(main, { api: accounts.api, user: authState.user, onNavigate: requestRoute });
+  }
+}
+// Re-renders «Сегодня» after records change, keeping a question being typed.
+function refreshToday({ keepQuery = true } = {}) {
+  const field = document.querySelector('#home-search-input');
+  const query = keepQuery ? field?.value || '' : '';
+  const focused = keepQuery && document.activeElement === field;
+  const start = field?.selectionStart, end = field?.selectionEnd;
+  renderRoute('today', false);
+  const next = document.querySelector('#home-search-input');
+  if (!next || !query) return;
+  next.value = query;
+  if (focused) {
+    next.focus({ preventScroll: true });
+    if (Number.isInteger(start) && Number.isInteger(end)) { try { next.setSelectionRange(start, end); } catch {} }
   }
 }
 function focusMain() {

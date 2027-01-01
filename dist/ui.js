@@ -12,8 +12,8 @@ import { LESSON_DURATION_LABEL } from './learning-format.js';
 import { cardNavigationView, navItems } from './card-nav-view.js';
 import { skyIcon } from './sky-icons.js';
 import { readCourseFilter } from './course-filter.js';
+import { createTodayData, skyTodayView } from './today-view.js';
 import { studyDashboardView } from './study-dashboard.js';
-import { aboutContentView } from './about-home.js';
 import { theoryReaderView } from './theory-ui.js';
 import { sectionArtwork } from './section-art.js';
 import { renderAccountProfile } from './account-profile-view.js';
@@ -136,36 +136,11 @@ export function homeSearchPrompt(state, accountDisplayName = '') {
   const name = accountDisplayName.trim() || state.learner?.profile?.name?.trim();
   return `${name ? `${name}, какую` : 'Какую'} тему разобрать?`;
 }
-export function todayView(state, stats, lessons, accountDisplayName = '') {
+export function todayView(state, stats, lessons, accountDisplayName = '', { now = new Date() } = {}) {
   const searchPrompt = homeSearchPrompt(state, accountDisplayName);
-  return `<div class="today-home editorial-home mentor-home about-home">
-    <section class="mentor-hero" aria-labelledby="home-title">
-      <div class="hero-math-background" aria-hidden="true">
-        <svg class="hero-math-mark hero-math-mark--graph" viewBox="0 0 160 140" fill="none" focusable="false">
-          <path class="hero-math-grid" d="M24 20v100m32-100v100m32-100v100m32-100v100M16 32h128M16 64h128M16 96h128"/>
-          <path d="M16 112h130m-9-5 9 5-9 5M40 126V14m-5 9 5-9 5 9"/>
-          <path class="hero-math-curve" d="M56 32c12 83 42 108 74 0"/>
-          <circle cx="93" cy="94" r="3" fill="currentColor" stroke="none"/>
-        </svg>
-        <svg class="hero-math-mark hero-math-mark--triangle" viewBox="0 0 140 150" fill="none" focusable="false">
-          <path class="hero-math-face" d="M26 122 61 24l60 98Z"/>
-          <path d="m26 122 35-98 60 98ZM61 24v98"/>
-          <path class="hero-math-grid" d="M61 110h12v12"/>
-          <circle cx="26" cy="122" r="3" fill="currentColor" stroke="none"/>
-          <circle cx="61" cy="24" r="3" fill="currentColor" stroke="none"/>
-          <circle cx="121" cy="122" r="3" fill="currentColor" stroke="none"/>
-        </svg>
-        <span class="hero-math-mark hero-math-mark--equation">a² + b² = c²</span>
-        <span class="hero-math-mark hero-math-mark--root">√x</span>
-        <span class="hero-math-mark hero-math-mark--plus">+</span>
-        <span class="hero-math-mark hero-math-mark--equals">=</span>
-      </div>
-      <div class="mentor-welcome" data-motion-item><h1 class="home-title" id="home-title">Математика<br><span>7–11 классов.</span></h1></div>
-    </section>
-    <form id="home-search-form" data-motion-item class="home-search study-search" role="search" aria-label="Разбор темы">${icon('search')}<span class="home-search-field"><input id="home-search-input" name="query" maxlength="2000" type="search" autocomplete="off" enterkeyhint="search" placeholder=" " aria-label="Какую тему хотите разобрать?"><label class="home-search-prompt" for="home-search-input" aria-hidden="true">${esc(searchPrompt)}</label></span><button type="submit" class="home-search-submit" aria-label="Разобрать тему">${icon('arrow')}</button></form>
-    <button type="button" class="about-scroll" data-about-scroll>Узнать об Ahabito ${icon('down')}</button>
-    ${aboutContentView(lessons, {icon})}
-  </div>`;
+  const data = createTodayData(state, lessons, { stats, name: accountDisplayName, course: readCourseFilter() });
+  const askForm = `<form id="home-search-form" class="home-search study-search sky-ask__form" role="search" aria-label="Разбор темы">${icon('search')}<span class="home-search-field"><input id="home-search-input" name="query" maxlength="2000" type="search" autocomplete="off" enterkeyhint="search" placeholder=" " aria-label="Какую тему хотите разобрать?"><label class="home-search-prompt" for="home-search-input" aria-hidden="true">${esc(searchPrompt)}</label></span><button type="submit" class="home-search-submit" aria-label="Разобрать тему">${icon('arrow')}</button></form>`;
+  return skyTodayView(data, { askForm, now });
 }
 export function learningPlanView(state, lessons) {
   const plan = homeLearningPlan(state, lessons);
