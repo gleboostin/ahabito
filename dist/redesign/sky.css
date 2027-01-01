@@ -631,7 +631,7 @@ body .sky-week__goal small { color: var(--c-muted); font-size: var(--t-xs); font
 body .sky-week__goal .sky-bar > i { background: var(--c-accent); }
 
 /* Leaders */
-body .sky-leaders__list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+body .sky-leaders__list { display: grid; width: 100%; gap: 2px; margin: 0; padding: 0; list-style: none; }
 body .sky-leaders__row { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 2px 6px; border-radius: 10px; }
 body .sky-leaders__row.is-current { background: var(--c-primary-tint); }
 body .sky-leaders__place { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; color: var(--c-muted); font-weight: 800; font-size: var(--t-sm); }
@@ -921,3 +921,16 @@ body .sky-notes__figure { padding: 0; border: 0; background: none; }
   /* On phones the task comes first; the summary follows it. */
   body .sky-lesson.is-split .sky-notes { order: 2; border-bottom: 0; border-top: 1px solid var(--c-line); }
 }
+
+/* ---------- Stage 6: other pages in one style ---------- */
+/* One orange action per screen: sign-in, the messenger's first step. */
+body .auth-studio .account-auth-card .auth-submit:not(:disabled),
+body .auth-studio .account-auth-card .auth-submit:disabled,
+body .chat-select-contact {
+  color: var(--c-on-accent, #1f1206); background: var(--c-accent); border-color: var(--c-accent);
+}
+body .auth-studio .account-auth-card .auth-submit:hover:not(:disabled),
+body .chat-select-contact:hover { background: var(--c-accent-hover); border-color: var(--c-accent-hover); }
+body .chat-select-contact { border: 1px solid var(--c-accent); border-radius: var(--r-md, 12px); padding: 10px 18px; font-weight: 700; }
+/* Account and rating sit on the same centred column as the trainer and classes. */
+body .acc, body .rating-page { width: 100%; margin-inline: auto; }
