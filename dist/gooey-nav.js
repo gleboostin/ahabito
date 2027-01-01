@@ -6,13 +6,16 @@ const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = t => 1 - (1 - t) ** 3;
 
+// Index of the primary section that owns a route, or -1 for pages reached from
+// the header's account menu (tutor, rating, account, progress, review).
 export function activeNavIndex(route) {
   const key = String(route ?? '').replace(/^#\/?/, '').replace(/^\//, '');
-  if (key === 'classes' || key === 'topics' || key === 'plan' || key.startsWith('lesson/') || key.startsWith('class/') || key.startsWith('theory/') || key.startsWith('subject/')) return 1;
-  if (key === 'assistant' || key === 'chat' || key.startsWith('chat/')) return 2;
-  if (key === 'rating') return 3;
-  if (['account', 'profile', 'settings', 'assessment', 'admin', 'progress', 'review'].includes(key)) return 4;
-  return 0;
+  if (key === '' || key === 'today') return 0;
+  if (key === 'courses' || key === 'topics' || key === 'plan' || key.startsWith('lesson/') || key.startsWith('class/') || key.startsWith('theory/') || key.startsWith('subject/') || key.startsWith('exam/')) return 1;
+  if (key === 'adaptive' || key.startsWith('adaptive/') || key === 'learning' || key.startsWith('learning/')) return 2;
+  if (key === 'classroom') return 3;
+  if (key === 'assistant' || key === 'chat' || key.startsWith('chat/')) return 4;
+  return -1;
 }
 
 export function createGooeyNav(nav) {

@@ -16,8 +16,10 @@ export function createPillNav(nav){
   let active=0, hovered=-1, reduced=!!media?.matches, paused=false, destroyed=false;
   const measure=()=>{
     if(destroyed||paused||doc.hidden||!nav.isConnected||!nav.getBoundingClientRect().width)return;
-    const target=links[Math.max(0,Math.min(hovered>=0?hovered:active,links.length-1))];
-    if(!target)return;
+    const index=hovered>=0?hovered:active;
+    const target=index>=0?links[Math.min(index,links.length-1)]:null;
+    // A page outside the primary sections has no pill.
+    if(!target){indicator.style.opacity='0';return;}
     const outer=stage.getBoundingClientRect(), box=target.getBoundingClientRect();
     indicator.style.width=`${box.width}px`;
     indicator.style.height=`${box.height}px`;
@@ -29,7 +31,7 @@ export function createPillNav(nav){
     // A hidden route suspends layout reads. The next visible route must be
     // allowed to measure the active pill again.
     paused=false;
-    active=Math.max(0,Math.min(index,links.length-1));
+    active=index<0?-1:Math.min(index,links.length-1);
     indicator.style.transition=animate&&!reduced?`transform .36s ${ease},opacity .12s ease`:'none';
     measure();
   };

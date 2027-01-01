@@ -42,11 +42,13 @@ function fixture({ reduced = false, observer = true, framesAvailable = true, can
 }
 
 test('routes use the owning navigation item including class and search pages',()=>{
-  for(const route of ['classes','topics','class/7','#class/11','theory/algebra-8-roots','subject/algebra','#subject/geometry','plan','lesson/anything']) assert.equal(activeNavIndex(route),1);
-  for(const route of ['assistant','#assistant','#/assistant']) assert.equal(activeNavIndex(route),2);
-  for(const route of ['rating','#rating','#/rating']) assert.equal(activeNavIndex(route),3);
-  for(const route of ['account','profile','settings','assessment','admin','#admin','#/admin','#account','progress','review','#progress']) assert.equal(activeNavIndex(route),4);
-  for(const route of ['today',null,undefined]) assert.equal(activeNavIndex(route),0);
+  for(const route of ['courses','#courses','topics','class/7','#class/11','theory/algebra-8-roots','subject/algebra','#subject/geometry','plan','lesson/anything','exam/ort']) assert.equal(activeNavIndex(route),1);
+  for(const route of ['adaptive','adaptive/map','#adaptive','learning','learning/sat']) assert.equal(activeNavIndex(route),2);
+  for(const route of ['classroom','#classroom']) assert.equal(activeNavIndex(route),3);
+  for(const route of ['chat','chat/userid_12345678','assistant','#assistant','#/assistant']) assert.equal(activeNavIndex(route),4);
+  // Pages reached from the account menu own no tab: the indicator hides.
+  for(const route of ['classes','rating','account','profile','settings','assessment','admin','#admin','#/admin','#account','progress','review','#progress']) assert.equal(activeNavIndex(route),-1);
+  for(const route of ['today','','#today',null,undefined]) assert.equal(activeNavIndex(route),0);
   assert.doesNotThrow(()=>createGooeyNav(null).destroy());
 });
 test('pill reaches the fifth section without synchronously measuring layout in animation frames',()=>{

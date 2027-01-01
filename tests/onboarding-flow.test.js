@@ -165,7 +165,7 @@ async function launch(raw, hash = '#today', writable = true, reducedMotion = tru
       return Object.assign(row, {button, panel, cta});
     });
   }
-  const navLinks = ['today', 'classes', 'chat', 'rating', 'account'].map((key,index) => {
+  const navLinks = ['today', 'courses', 'adaptive', 'classroom', 'chat'].map((key,index) => {
     const classes = new Set();
     const attributes = new Map([['href', `#${key}`]]);
     return {
@@ -576,7 +576,7 @@ test('first entry, reload, optional test, resume, results and profile change for
   assert.equal(app.state().learner.profile.grade,9);
   assert.equal('minutes' in app.state().learner.profile,false);
   assert.doesNotMatch(app.main(),/минут в день/);
-  await app.activateNav('classes');
+  await app.navigate('#classes');
   assert.match(app.main(), /class="tutor-space tutor-app/);
   assert.match(app.main(), /Какую тему разберём/);
   assert.equal(app.state().learner.assessment,null);
@@ -916,7 +916,7 @@ test('the ready screen survives reload and entering lessons preserves all saved 
   assert.equal(app.saved(),saved);
 });
 
-test('five main sections include real Chat and preserve account, progress, saved work and old profile links', async () => {
+test('five main sections include courses, trainer, classes and real Chat and preserve account, progress, saved work and old profile links', async () => {
   const state = freeChoiceLearner(8);
   state.studySubject = 'geometry';
   state.xp = 75;
@@ -931,8 +931,10 @@ test('five main sections include real Chat and preserve account, progress, saved
   state.learner.assessment = evaluateDiagnostic(8,Array(6).fill(null),Date.now());
   const app = await launch(JSON.stringify(state));
   const before = app.saved();
-  for (const [key,title] of [['today','Главная'],['classes','Уроки'],['chat','Чат'],['rating','Рейтинг'],['account','Мой аккаунт']]) {
-    await app.activateNav(key);
+  for (const [key,title] of [['today','Сегодня'],['courses','Курсы'],['adaptive','Адаптивная практика'],['classroom','Мои классы'],['chat','Чат'],['rating','Рейтинг'],['account','Мой аккаунт']]) {
+    // Rating and account live in the header's account menu, not in the tabs.
+    if (key === 'rating' || key === 'account') await app.navigate(`#${key}`);
+    else await app.activateNav(key);
     assert.equal(location.hash,`#${key}`);
     assert.equal(document.title,`${title} · Ahabito`);
     if (key === 'chat') {
@@ -955,13 +957,13 @@ test('five main sections include real Chat and preserve account, progress, saved
   assert.match(app.main(),/class="profile-stats"/);
   assert.match(app.main(),new RegExp(`data-lesson="${completed.id}"`));
   assert.doesNotMatch(app.main(),/data-action="edit-profile"|class="learner-details"/);
-  assert.equal(app.navigation().links[4].attributes.get('aria-current'),'page');
+  assert.deepEqual(app.navigation().links.filter(link => link.attributes.get('aria-current')).map(link => link.dataset.navKey),[]);
   const reviewLink = app.main().match(/href="(#review)"/);
   assert.ok(reviewLink,'Review remains reachable from the Progress screen');
   await app.navigate(reviewLink[1]);
   assert.equal(location.hash,'#review');
   assert.match(app.main(),new RegExp(`data-review="${completed.id}"`));
-  assert.equal(app.navigation().links[4].attributes.get('aria-current'),'page');
+  assert.deepEqual(app.navigation().links.filter(link => link.attributes.get('aria-current')).map(link => link.dataset.navKey),[]);
   await app.navigate('#profile');
   assert.equal(location.hash,'#account','Existing account bookmarks keep working');
   assert.equal(document.title,'Мой аккаунт · Ahabito');
@@ -979,30 +981,32 @@ test('bottom navigation keeps one mounted host and five owning tabs while review
   const original = app.navigation();
   assert.equal(original.mounts,1);
   assert.equal(original.host.hidden,false);
-  assert.deepEqual([...original.host.innerHTML.matchAll(/data-nav-key="([^"]+)"/g)].map(match=>match[1]),['today','classes','chat','rating','account']);
+  assert.deepEqual([...original.host.innerHTML.matchAll(/data-nav-key="([^"]+)"/g)].map(match=>match[1]),['today','courses','adaptive','classroom','chat']);
   assert.doesNotMatch(original.host.innerHTML,/nav-count|тем к повторению/);
-  assert.match(original.host.innerHTML,/Главная/);
-  assert.equal(document.title,'Главная · Ahabito');
+  assert.match(original.host.innerHTML,/Сегодня/);
+  assert.equal(document.title,'Сегодня · Ahabito');
   const assertActive = key => {
     const snapshot = app.navigation();
     assert.equal(snapshot.host,original.host);
     assert.equal(snapshot.mounts,1);
-    assert.deepEqual(snapshot.links.filter(link => link.attributes.get('aria-current') === 'page').map(link => link.dataset.navKey),[key]);
-    assert.deepEqual(snapshot.links.filter(link => link.classes.has('active')).map(link => link.dataset.navKey),[key]);
+    const expected = key ? [key] : [];
+    assert.deepEqual(snapshot.links.filter(link => link.attributes.get('aria-current') === 'page').map(link => link.dataset.navKey),expected);
+    assert.deepEqual(snapshot.links.filter(link => link.classes.has('active')).map(link => link.dataset.navKey),expected);
   };
   assertActive('today');
-  for (const key of ['classes','chat','rating','account','today']) {
+  for (const key of ['courses','chat','today']) {
     await app.activateNav(key);
     assert.equal(location.hash,`#${key}`);
     assertActive(key);
   }
-  for (const route of ['#class/9','#topics','#class/7']) {
+  for (const route of ['#class/9','#topics','#class/7','#plan']) {
     await app.navigate(route);
-    assertActive('classes');
+    assertActive('courses');
   }
-  for (const route of ['#progress','#review']) {
+  // Account-menu pages keep the dock mounted with no tab selected.
+  for (const route of ['#progress','#review','#rating','#account']) {
     await app.navigate(route);
-    assertActive('account');
+    assertActive(null);
   }
   await app.navigate('#profile');
   assert.match(app.main(),/Тем к повторению: 1/);
@@ -1010,7 +1014,7 @@ test('bottom navigation keeps one mounted host and five owning tabs while review
   assert.equal(app.navigation().host.hidden,true);
   await app.navigate('#profile');
   assert.equal(app.navigation().host.hidden,false);
-  assertActive('account');
+  assertActive(null);
   await app.click({ action:'start-assessment' });
   assert.equal(app.navigation().host.hidden,true);
   await app.navigate('#today');
@@ -1026,10 +1030,10 @@ test('bottom navigation keeps one mounted host and five owning tabs while review
   }
   await app.navigate('#review');
   assert.equal(app.navigation().host.hidden,false);
-  assertActive('account');
+  assertActive(null);
   assert.doesNotMatch(app.navigation().host.innerHTML,/nav-count|тем к повторению/);
-  await app.activateNav('account');
-  assertActive('account');
+  await app.navigate('#account');
+  assertActive(null);
   assert.doesNotMatch(app.main(),/Тем к повторению:/);
 });
 
@@ -1146,7 +1150,7 @@ test('a guest question is carried through the explicit tutor login action and su
   assert.equal(app.accountCache().state.learner.profile.grade, 9, 'Login uses the account learning profile');
   assert.equal(app.saved(), guestAfterChoice, 'Signing in must not overwrite the guest device copy');
   await app.activateNav('today');
-  await app.activateNav('classes');
+  await app.navigate('#classes');
   assert.equal(app.tutorPayloads().length, 1);
 });
 
@@ -1162,14 +1166,14 @@ test('logging out and signing in as another learner clears the first conversatio
   await app.click({action:'choose-subject',subject:'algebra'});
   await app.tutorSubmit('Личный вопрос первого ученика про корни');
   assert.match(app.main(), /Личный вопрос первого ученика/);
-  await app.activateNav('account');
+  await app.navigate('#account');
   await app.click({action:'auth-logout'});
   await wait(0);
   assert.equal(location.hash, '#auth');
   await app.submitLogin('lena');
   assert.equal(location.hash, '#assessment', 'A learner without the knowledge test is asked to take it after signing in');
   assert.match(app.html(), /Мини-тест знаний/);
-  await app.activateNav('classes');
+  await app.navigate('#classes');
   assert.match(app.main(), /Новый чат/);
   assert.doesNotMatch(app.main(), /Личный вопрос первого ученика|Разберём задачу по шагам|tutor-history__open/);
   await app.click({action:'choose-subject',subject:'algebra'});
@@ -1199,7 +1203,7 @@ test('an expired tutor session opens login without looping to Account and keeps 
   assert.deepEqual(app.accountCache(), protectedCache, 'Clearing the expired identity preserves its recoverable local progress');
   assert.deepEqual(app.cloudState(), cloud);
   assert.equal(app.saved(), JSON.stringify(guest));
-  await app.activateNav('classes');
+  await app.navigate('#classes');
   assert.match(app.main(), /Новый чат/);
   assert.doesNotMatch(app.main(), /Личный вопрос из просроченной сессии/);
   await app.click({action:'choose-subject',subject:'algebra'});
@@ -1611,7 +1615,7 @@ test('Lessons opens a collapsible chat; real progress keeps the registered grade
   assert.doesNotMatch(app.main(),/data-action="choose-subject"|data-lesson=/);
   assert.match(app.main(),/id="home-search-form"/);
   assert.equal(app.saved(),JSON.stringify(initial),'Reading home does not choose a subject or change learning state');
-  await app.activateNav('classes');
+  await app.navigate('#classes');
   assert.equal(location.hash,'#classes');
   assert.match(app.main(), /class="tutor-space tutor-app/);
   assert.match(app.main(), /Какую тему разберём/);
@@ -1644,7 +1648,7 @@ test('Lessons opens a collapsible chat; real progress keeps the registered grade
   assert.equal(lessons.find(lesson => lesson.id === nextStudyLesson(app)).subject, 'geometry');
   await app.navigate('#class/7');
   assert.equal(app.state().grade, 7);
-  await app.activateNav('classes');
+  await app.navigate('#classes');
   assert.match(app.main(), /class="tutor-space tutor-app/);
   assert.equal(app.state().learner.profile.grade, 8);
   assert.equal(app.state().studySubject, 'geometry');

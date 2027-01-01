@@ -60,3 +60,18 @@ test('PillNav slides on the tap itself and ignores touch hover around it',()=>{
   pill.destroy();
   assert.equal(nav.handlers.has('click'),false);
 });
+
+test('PillNav hides the pill on a page that owns no tab and shows it again on the next section',()=>{
+  const {nav,links,indicator}=fixture(),pill=createPillNav(nav);
+  pill.setActive(1,{animate:false});
+  assert.equal(indicator.style.opacity,'1');
+  pill.setActive(-1,{animate:false});
+  assert.equal(indicator.style.opacity,'0');
+  nav.handlers.get('pointerover')({target:{closest:()=>links[3]}});
+  assert.equal(indicator.style.opacity,'1','hover still previews a section');
+  nav.handlers.get('pointerleave')({});
+  assert.equal(indicator.style.opacity,'0');
+  pill.setActive(4,{animate:false});
+  assert.equal(indicator.style.opacity,'1');
+  assert.match(indicator.style.transform,/translate3d\(352px/);
+});

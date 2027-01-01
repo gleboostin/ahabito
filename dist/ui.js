@@ -10,6 +10,8 @@ import { personalPlanView } from './adaptive-ui.js';
 import { studySubject } from './subject-study.js';
 import { LESSON_DURATION_LABEL } from './learning-format.js';
 import { cardNavigationView, navItems } from './card-nav-view.js';
+import { skyIcon } from './sky-icons.js';
+import { readCourseFilter } from './course-filter.js';
 import { studyDashboardView } from './study-dashboard.js';
 import { aboutContentView } from './about-home.js';
 import { theoryReaderView } from './theory-ui.js';
@@ -65,12 +67,12 @@ export function art(type = 'cube', large = false) {
   return `<svg class="math-art ${large ? 'math-art-large' : ''}" viewBox="0 0 120 145" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">${geometry[type] || geometry.cube}</svg>`;
 }
 export function bottomNavigationView() {
-  return `<nav class="pill-nav" aria-label="Основная навигация"><div class="pill-nav__stage"><span class="pill-nav__indicator" aria-hidden="true"></span><div class="pill-nav__links">${navItems.map(([id,ico,label])=>`<a class="pill-nav__item" href="#${id}" data-nav-key="${id}">${icon(ico)}<span class="pill-nav__label">${label}</span></a>`).join('')}</div></div></nav>`;
+  return `<nav class="pill-nav" aria-label="Основная навигация"><div class="pill-nav__stage"><span class="pill-nav__indicator" aria-hidden="true"></span><div class="pill-nav__links">${navItems.map(([id,ico,label])=>`<a class="pill-nav__item" href="#${id}" data-nav-key="${id}">${skyIcon(ico,'icon')}<span class="pill-nav__label">${label}</span></a>`).join('')}</div></div></nav>`;
 }
 export const brandHeader = () => `<header class="site-header"><a class="site-brand" href="#today" aria-label="Ahabito — главная"><img src="./assets/ahabito-wordmark.jpg" alt="Ahabito" width="1774" height="887"></a></header>`;
 export function shell(page = 'today', _state = {}, stats = {}, account = null) {
-  return `<div class="workspace editorial-workspace">
-    ${cardNavigationView(page, stats.due?.length ?? 0, { name: _state.learner?.profile?.name, grade: _state.learner?.profile?.grade ?? _state.grade }, account)}
+  return `<div class="workspace editorial-workspace sky-workspace">
+    ${cardNavigationView(page, stats.due?.length ?? 0, { name: _state.learner?.profile?.name, grade: _state.learner?.profile?.grade ?? _state.grade }, account, { streak: stats.streak ?? 0, course: readCourseFilter() })}
     <main id="main-content" tabindex="-1"></main>
   </div>`;
 }

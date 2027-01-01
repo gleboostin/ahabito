@@ -38,6 +38,8 @@ import { accountPeriodView, accountHeroIdentity, accountSessionRows } from './ac
 import { createHomeData } from './redesign/home-data.js';
 import { syncSmoothScroll } from './redesign/smooth-scroll.js';
 import { bindThemeToggle } from './theme.js';
+import { createSkyHeader } from './sky-header.js';
+import { writeCourseFilter } from './course-filter.js';
 
 const root = document.querySelector('#app');
 const dialog = document.querySelector('#leave-dialog');
@@ -53,6 +55,12 @@ try { state = readState(localStorage.getItem(STORAGE_KEY), lessons); }
 catch { state = freshState(); storageWorking = false; }
 let route = '';
 const themeControls = bindThemeToggle();
+// Header menus, ⌘K search and the tab indicator; bound once, they survive re-renders.
+const skyHeader = createSkyHeader({
+  lessons,
+  onCourse: value => { writeCourseFilter(value); renderRoute(route, false); },
+  onAsk: query => { if (!query) return; pendingTutorQuery = query.slice(0, 2000); requestRoute('classes'); },
+});
 let session = null;
 let pendingRoute = null;
 let toastTimer;
@@ -391,7 +399,7 @@ function normalizeRoute(hash) {
   const value = appRouteFromHash(hash) || 'today';
   if (value === 'profile') return 'account';
   if (value === 'assistant') return 'chat';
-  if (['today','plan','classes','topics','review','progress','chat','rating','account','onboarding','settings','assessment','ready','auth','admin'].includes(value)) return value;
+  if (['today','courses','plan','classes','topics','review','progress','chat','rating','account','onboarding','settings','assessment','ready','auth','admin'].includes(value)) return value;
   if (/^chat\/[A-Za-z0-9_-]{8,150}$/.test(value)) return value;
   // The former SAT section is now the sat-math course of the adaptive practice.
   if (value === 'sat' || value.startsWith('sat/')) return 'adaptive';
@@ -625,7 +633,7 @@ function renderRoute(next, focus = true) {
       : next === 'assistant' ? ''
       : next === 'rating' ? ratingView()
       : next === 'chat' || next.startsWith('chat/') ? ''
-      : next === 'plan' ? learningPlanView(state,lessons)
+      : next === 'plan' || next === 'courses' ? learningPlanView(state,lessons)
       : next === 'classes' ? ''
       : next.startsWith('subject/') ? subjectSpaceView(state,stats,lessons,next.slice(8))
       : next.startsWith('exam/') ? examView(next.slice(5))
@@ -703,7 +711,7 @@ function renderRoute(next, focus = true) {
       const note = main.querySelector('.storage-note');
       note.textContent = 'Сохранение в браузере недоступно. Прогресс хранится только до закрытия страницы.';
     }
-    document.title = `${next.startsWith('subject/') ? (next.slice(8) === 'algebra' ? 'Алгебра' : 'Геометрия') : next.startsWith('exam/') ? (directionById(next.slice(5))?.title ?? 'Экзамены') : next.startsWith('theory/') ? `${lessonText(lessons.find(l=>l.id === next.slice(7)).title)} — теория` : next.startsWith('class/') ? `${state.grade} класс` : next.startsWith('chat/') ? 'Чат' : ({today:'Главная',plan:'Учебный план',classes:'Уроки',topics:'Поиск тем',review:'Повторение',progress:'Прогресс',assistant:'Чат',chat:'Чат',rating:'Рейтинг',account:'Мой аккаунт'})[next]} · Ahabito`;
+    document.title = `${next.startsWith('subject/') ? (next.slice(8) === 'algebra' ? 'Алгебра' : 'Геометрия') : next.startsWith('exam/') ? (directionById(next.slice(5))?.title ?? 'Экзамены') : next.startsWith('theory/') ? `${lessonText(lessons.find(l=>l.id === next.slice(7)).title)} — теория` : next.startsWith('class/') ? `${state.grade} класс` : next.startsWith('chat/') ? 'Чат' : ({today:'Сегодня',courses:'Курсы',plan:'Учебный план',classes:'ИИ-репетитор',topics:'Поиск тем',review:'Повторение',progress:'Прогресс',assistant:'Чат',chat:'Чат',rating:'Рейтинг',account:'Мой аккаунт'})[next]} · Ahabito`;
     if (next==='adaptive' || next==='adaptive/map') document.title='Адаптивная практика · Ahabito';
     if (next==='learning' || next.startsWith('learning/')) document.title='Учебные материалы · Ahabito';
     if (next==='classroom') document.title='Мои классы · Ahabito';
@@ -712,6 +720,7 @@ function renderRoute(next, focus = true) {
   }
   if (!next.startsWith('lesson/')) updateBottomNavigation(next);
   themeControls.refresh();
+  skyHeader.sync();
   updateTelegramBack();
   window.scrollTo({top:0,behavior:'instant'});
   if (next === 'today') {

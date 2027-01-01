@@ -331,3 +331,224 @@ body .sky-empty { margin: 0; color: var(--c-muted); font-size: var(--t-sm); line
 body img[src*="ahabito-wordmark"] { filter: url(#ah-wordmark-sky) !important; }
 :root[data-theme="dark"] body img[src*="ahabito-wordmark"] { filter: url(#ah-wordmark-sky-dark) !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body img[src*="ahabito-wordmark"] { filter: url(#ah-wordmark-sky-dark) !important; } }
+
+/* --------------------------------------------------------------------------
+   Shell: one sticky header on every screen, the page centred below it.
+   -------------------------------------------------------------------------- */
+body .workspace.sky-workspace { margin-left: 0; min-height: 100vh; padding: 0; background: transparent; }
+body .workspace.sky-workspace main {
+  width: 100%; max-width: var(--page); margin-inline: auto;
+  padding: 28px clamp(16px, 3vw, 32px) 56px;
+}
+@media (min-width: 960px) { body .site-policy-footer { margin-left: 0; } }
+
+body .sky-header {
+  position: sticky; top: 0; z-index: 40;
+  border-bottom: 1px solid var(--c-line);
+  background: var(--c-glass);
+  backdrop-filter: saturate(1.4) blur(16px);
+  -webkit-backdrop-filter: saturate(1.4) blur(16px);
+}
+body .sky-header__row {
+  display: flex; align-items: center; gap: 20px;
+  max-width: var(--page); height: var(--header-h); margin: 0 auto;
+  padding: 0 clamp(16px, 3vw, 32px);
+}
+body .sky-header__start { display: flex; align-items: center; gap: 14px; min-width: 0; }
+body .sky-brand { display: block; flex: none; width: 116px; height: 40px; border-radius: 8px; }
+body .sky-brand img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: left center; }
+
+/* Course switcher and account menu */
+body .sky-menu { position: relative; }
+body .sky-switcher, body .sky-avatar-button {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 40px; padding: 0 12px;
+  border: 1px solid var(--c-line-strong); border-radius: var(--r-md);
+  background: var(--c-surface); color: var(--c-ink);
+  font: 700 var(--t-sm)/1 var(--f-ui); cursor: pointer; white-space: nowrap;
+  transition: background-color var(--d-fast) ease, border-color var(--d-fast) ease, transform var(--d-press) var(--ease-out);
+}
+body .sky-switcher svg, body .sky-avatar-button svg { width: 18px; height: 18px; flex: none; }
+body .sky-switcher > svg:first-child { color: var(--c-primary); }
+body .sky-switcher__chevron { color: var(--c-faint); transition: transform var(--d-base) var(--ease-out); }
+body [aria-expanded="true"] > .sky-switcher__chevron { transform: rotate(180deg); }
+body .sky-switcher:active, body .sky-avatar-button:active { transform: scale(.97); }
+@media (hover: hover) { body :is(.sky-switcher, .sky-avatar-button):hover { background: var(--c-surface-2); } }
+body .sky-avatar-button { padding: 0 8px 0 4px; border-color: transparent; background: transparent; }
+body .sky-avatar {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--c-primary); color: var(--c-on-primary); font-weight: 800; font-size: 14px;
+}
+body .sky-avatar--guest { background: var(--c-primary-soft); color: var(--c-primary-press); }
+body .sky-avatar svg { width: 18px; height: 18px; }
+
+body .sky-popover {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 60;
+  display: grid; gap: 2px; width: 260px; padding: 8px;
+  border: 1px solid var(--c-line); border-radius: 14px;
+  background: var(--c-surface); box-shadow: var(--sh-3);
+  transform-origin: top left;
+  animation: sky-pop var(--d-base) var(--ease-out);
+}
+body .sky-popover[hidden] { display: none; }
+body .sky-popover--end { left: auto; right: 0; transform-origin: top right; width: 280px; }
+@keyframes sky-pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+body .sky-popover__item {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: 44px; padding: 6px 10px;
+  border: 0; border-radius: 10px; background: transparent; color: var(--c-ink);
+  font: 650 var(--t-sm)/1.2 var(--f-ui); text-align: left; text-decoration: none; cursor: pointer;
+}
+body .sky-popover__item > svg { width: 20px; height: 20px; flex: none; color: var(--c-muted); }
+body .sky-popover__item > span:not(.sky-tile) { display: grid; gap: 2px; flex: 1; min-width: 0; }
+body .sky-popover__item small { color: var(--c-muted); font-size: var(--t-xs); font-weight: 600; }
+body .sky-popover__item .sky-badge { margin-left: auto; }
+body .sky-popover__item.is-selected { background: var(--c-primary-tint); color: var(--c-primary-press); }
+body .sky-popover__check { width: 18px !important; height: 18px !important; color: var(--c-primary) !important; }
+body .sky-popover__item.is-soon { opacity: .6; cursor: default; }
+@media (hover: hover) { body .sky-popover__item:not(.is-soon):hover { background: var(--c-surface-2); } }
+body .sky-popover__list { display: grid; gap: 2px; padding-top: 6px; margin-top: 6px; border-top: 1px solid var(--c-line); }
+body .sky-popover .app-sidebar__profile {
+  display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px;
+  color: var(--c-ink); text-decoration: none;
+}
+@media (hover: hover) { body .sky-popover .app-sidebar__profile:hover { background: var(--c-surface-2); } }
+body .sky-popover .app-sidebar__avatar {
+  display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--c-primary-soft); color: var(--c-primary-press); font-weight: 800;
+}
+body .sky-popover .app-sidebar__avatar svg { width: 20px; height: 20px; }
+body .sky-popover .app-sidebar__who { display: grid; gap: 2px; min-width: 0; }
+body .sky-popover .app-sidebar__who strong { font-size: var(--t-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body .sky-popover .app-sidebar__who small { color: var(--c-link); font-size: var(--t-xs); font-weight: 650; }
+
+/* Section tabs: an underline slides to the current one. */
+body .sky-tabs { position: relative; display: flex; align-items: stretch; gap: 4px; height: 100%; margin: 0 auto; }
+body .sky-tabs__link {
+  display: inline-flex; align-items: center; padding: 0 14px;
+  color: var(--c-muted); font-size: .9375rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+  transition: color var(--d-fast) ease;
+}
+body .sky-tabs__link[aria-current="page"] { color: var(--c-ink); }
+@media (hover: hover) { body .sky-tabs__link:hover { color: var(--c-ink); } }
+body .sky-tabs__link:focus-visible { outline-offset: -8px; border-radius: 12px; }
+body .sky-tabs__indicator {
+  position: absolute; left: 0; bottom: -1px; width: 100px; height: 3px;
+  border-radius: 3px 3px 0 0; background: var(--c-primary);
+  transform-origin: left center; opacity: 0;
+  transition: transform var(--d-slow) var(--ease-out), opacity var(--d-fast) ease;
+  pointer-events: none;
+}
+
+body .sky-header__actions { display: flex; align-items: center; gap: 8px; flex: none; }
+body .sky-search-button {
+  display: inline-flex; align-items: center; gap: 10px;
+  min-width: 190px; min-height: 40px; padding: 0 8px 0 12px;
+  border: 1px solid var(--c-line-strong); border-radius: var(--r-md);
+  background: var(--c-surface); color: var(--c-muted);
+  font: 600 var(--t-sm)/1 var(--f-ui); cursor: pointer;
+  transition: border-color var(--d-fast) ease, transform var(--d-press) var(--ease-out);
+}
+body .sky-search-button::after { content: "Поиск"; order: 1; margin-right: auto; }
+body .sky-search-button svg { width: 18px; height: 18px; flex: none; }
+body .sky-search-button kbd, body .sky-palette kbd {
+  order: 2; padding: 3px 6px; border: 1px solid var(--c-line); border-radius: 6px;
+  background: var(--c-surface-2); color: var(--c-muted); font: 700 11px/1 var(--f-ui);
+}
+body .sky-search-button:active { transform: scale(.98); }
+@media (hover: hover) { body .sky-search-button:hover { border-color: var(--c-primary); } }
+body .sky-streak {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
+  border: 1px solid var(--c-accent-edge); border-radius: var(--r-md);
+  background: var(--c-accent-soft); color: var(--c-accent-ink);
+  font-weight: 800; font-size: var(--t-sm); text-decoration: none; font-variant-numeric: tabular-nums;
+}
+body .sky-streak svg { width: 18px; height: 18px; color: var(--c-accent); }
+body .sky-header .app-theme-toggle {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0;
+  border: 1px solid var(--c-line-strong); border-radius: var(--r-md);
+  background: var(--c-surface); color: var(--c-ink-2); cursor: pointer;
+}
+
+/* ⌘K palette */
+body .sky-palette {
+  width: min(640px, calc(100vw - 24px)); max-height: min(560px, calc(100dvh - 96px));
+  margin: 12vh auto auto; padding: 0; overflow: hidden;
+  border: 1px solid var(--c-line); border-radius: 16px;
+  background: var(--c-surface); color: var(--c-ink); box-shadow: var(--sh-3);
+}
+body .sky-palette[open] { display: flex; flex-direction: column; animation: sky-pop var(--d-base) var(--ease-out); }
+body .sky-palette::backdrop { background: var(--c-scrim); animation: sky-fade var(--d-base) ease; }
+@keyframes sky-fade { from { opacity: 0; } }
+body .sky-palette__field { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--c-line); }
+body .sky-palette__field > svg { width: 20px; height: 20px; color: var(--c-muted); flex: none; }
+body .sky-palette__field input {
+  flex: 1; min-width: 0; min-height: 32px; padding: 0; border: 0 !important; outline: none;
+  background: transparent !important; box-shadow: none !important; color: var(--c-ink); font: 600 1rem/1.3 var(--f-ui);
+}
+body .sky-palette__results { overflow-y: auto; padding: 8px; }
+body .sky-palette__label { margin: 8px 10px 4px; color: var(--c-muted); font-size: var(--t-xs); font-weight: 750; text-transform: uppercase; letter-spacing: .06em; }
+body .sky-palette__list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+body .sky-palette__list--ask { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--c-line); }
+body .sky-palette__row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 10px;
+  border: 0; border-radius: 10px; background: transparent; color: var(--c-ink);
+  font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+body .sky-palette__row.is-active, body .sky-palette__row:focus-visible { background: var(--c-primary-tint); outline: none; }
+body .sky-palette__text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+body .sky-palette__text strong { font-size: var(--t-sm); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body .sky-palette__text small { color: var(--c-muted); font-size: var(--t-xs); }
+body .sky-palette__glyph, body .sky-palette__glyph-icon { display: inline-grid; place-items: center; width: 36px; height: 36px; flex: none; color: var(--c-muted); }
+body .sky-palette__glyph svg { width: 20px; height: 20px; }
+body .sky-palette__ask .sky-palette__glyph-icon { padding: 8px; border-radius: 10px; background: var(--c-accent-soft); color: var(--c-accent-ink); }
+body .sky-palette__go { width: 16px; height: 16px; color: var(--c-faint); flex: none; }
+body .sky-palette__empty { margin: 12px 10px; color: var(--c-muted); font-size: var(--t-sm); }
+
+/* Narrower desktops drop the search label, then the tabs move to the dock. */
+@media (max-width: 1180px) {
+  body .sky-search-button { min-width: 0; }
+  body .sky-search-button::after, body .sky-search-button kbd { display: none; }
+  body .sky-search-button { width: 40px; padding: 0; justify-content: center; }
+  body .sky-tabs__link { padding: 0 10px; }
+}
+@media (max-width: 959px) {
+  :root { --header-h: 60px; }
+  body .sky-tabs { display: none; }
+  body .sky-header__row { gap: 10px; justify-content: space-between; }
+  body .sky-brand { width: 96px; height: 34px; }
+  body .sky-switcher__label { max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+  body .workspace.sky-workspace main { padding-top: 20px; }
+}
+@media (max-width: 520px) {
+  body .sky-header__start { gap: 8px; }
+  body .sky-switcher { padding: 0 10px; }
+  body .sky-switcher__label, body .sky-switcher__chevron { display: none; }
+  body .sky-header__actions { gap: 6px; }
+  body .sky-streak { padding: 0 10px; }
+  body .sky-avatar-button .sky-switcher__chevron { display: none; }
+  body .sky-avatar-button { padding: 0 2px; }
+  body .sky-popover { position: fixed; top: calc(var(--header-h) + 6px); left: 12px; right: 12px; width: auto; }
+}
+@media (max-width: 360px) {
+  body .sky-brand { width: 82px; }
+  body .sky-header .app-theme-toggle { display: none; }
+}
+
+/* Phone dock: white, blue selection, lifted above the content. */
+body .pill-nav__stage { height: 66px; border: 1px solid var(--c-line); background: var(--c-glass); box-shadow: 0 12px 32px -18px rgb(30 64 175 / .4); }
+body .pill-nav__indicator { background: var(--c-primary-soft); }
+body .pill-nav__item { color: var(--c-muted); font-size: 12px; font-weight: 700; gap: 3px; }
+body .pill-nav .pill-nav__item[aria-current="page"], body .pill-nav .pill-nav__item.active, body .pill-nav .pill-nav__item[data-hover="true"],
+body .pill-nav .pill-nav__item[aria-current="page"] > .icon, body .pill-nav .pill-nav__item.active > .icon, body .pill-nav .pill-nav__item[data-hover="true"] > .icon,
+body .pill-nav .pill-nav__item[aria-current="page"] .pill-nav__label, body .pill-nav .pill-nav__item.active .pill-nav__label, body .pill-nav .pill-nav__item[data-hover="true"] .pill-nav__label { color: var(--c-primary-press); }
+body .pill-nav__label { min-height: 0; }
+body .pill-nav__item > .icon { width: 22px; height: 22px; }
+@media (max-width: 360px) { body .pill-nav__item { font-size: 10.5px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  body .sky-tabs__indicator, body .sky-popover, body .sky-palette[open], body .sky-palette::backdrop,
+  body .sky-switcher__chevron { transition: none !important; animation: none !important; }
+}
+body .sky-palette__field input::-webkit-search-cancel-button { display: none; }
+body .sky-popover .app-sidebar__profile--guest { border: 1px dashed var(--c-line-strong); }
