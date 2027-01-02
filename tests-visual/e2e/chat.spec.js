@@ -2,6 +2,7 @@
 // disk next to its database when no bucket is configured.
 import { test, expect } from '@playwright/test';
 import { registerLearner, unique } from './helpers.js';
+import { E2E_ADMIN } from './accounts.js';
 
 // A 2×2 PNG: real image bytes, so the server's type check accepts it.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPQiHoGRAwQCgAkdgWhdk6owgAAAABJRU5ErkJggg==', 'base64');
@@ -63,8 +64,8 @@ async function api(page, method, path, data) {
 }
 const userId = async page => (await (await page.request.get('/api/auth/session')).json()).user.id;
 
-test('a student receives a warning and can report a message', async ({ browser }) => {
-  const contexts = [await browser.newContext(), await browser.newContext()];
+test('a student reports a message and an administrator resolves it', async ({ browser }) => {
+  const contexts = [await browser.newContext(), await browser.newContext(), await browser.newContext()];
   try {
     const [sender, receiver] = await Promise.all(contexts.map(context => context.newPage()));
     const [senderName, receiverName] = [unique('warning'), unique('report')];
@@ -84,6 +85,18 @@ test('a student receives a warning and can report a message', async ({ browser }
     await dialog.locator('input[value="personal_data"]').check();
     await dialog.getByRole('button', { name: 'Отправить жалобу' }).click();
     await expect(dialog).toContainText('Жалоба отправлена');
+    const admin = await contexts[2].newPage();
+    await admin.goto('/#auth');
+    await admin.locator('#login-username').fill(E2E_ADMIN.username);
+    await admin.locator('#login-password').fill(E2E_ADMIN.password);
+    await admin.getByRole('button', { name: 'Войти' }).click();
+    await expect(admin).not.toHaveURL(/#auth$/);
+    await admin.goto('/#admin');
+    const report = admin.locator('.admin-report').filter({ hasText: senderName });
+    await expect(report).toBeVisible();
+    await expect(report).toContainText('Код из смс 123456');
+    await report.getByRole('button', { name: 'Решено' }).click();
+    await expect(report).toHaveCount(0);
   } finally {
     await Promise.all(contexts.map(context => context.close()));
   }

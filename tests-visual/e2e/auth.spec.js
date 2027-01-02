@@ -3,6 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { E2E_ADMIN, E2E_PASSWORD } from './accounts.js';
+import { registerLearner } from './helpers.js';
 
 const guestFixture = JSON.parse(readFileSync(new URL('../fixtures/guest-state.json', import.meta.url), 'utf8'));
 
@@ -90,6 +91,7 @@ test('a learner registers in three steps, postpones the test, signs out and back
 });
 
 test('a teacher applies, an administrator approves, and the teacher can create classes', async ({ browser }) => {
+  test.setTimeout(120_000);
   const teacherContext = await browser.newContext(), adminContext = await browser.newContext();
   const teacher = await teacherContext.newPage(), admin = await adminContext.newPage();
   const nickname = unique('teacher');
@@ -124,6 +126,41 @@ test('a teacher applies, an administrator approves, and the teacher can create c
   await teacher.goto('/#classroom');
   await expect(teacher.getByRole('heading', { name: 'Создать класс' })).toBeVisible();
   await expect(teacher.getByRole('heading', { name: 'Присоединиться по коду' })).toHaveCount(0);
+  const studentContext = await browser.newContext();
+  const student = await studentContext.newPage(), studentName = unique('classmate');
+  await registerLearner(student, studentName);
+  await teacher.getByPlaceholder('Например, 9А').fill('Проверочный класс');
+  await teacher.getByRole('button', { name: 'Создать', exact: true }).click();
+  const invite = teacher.locator('.classroom-sections code');
+  await expect(invite).toBeVisible();
+  const code = await invite.textContent();
+  await student.goto('/#classroom');
+  await student.getByLabel('Код приглашения').fill(code);
+  await student.getByRole('button', { name: 'Отправить заявку' }).click();
+  await expect(student.getByText('Заявка отправлена учителю.')).toBeVisible();
+  await teacher.getByRole('button', { name: /Проверочный класс/ }).click();
+  const member = teacher.locator('.classroom-list li').filter({ hasText: studentName });
+  await expect(member).toBeVisible();
+  await member.getByRole('button', { name: 'Принять' }).click();
+  await expect(member).toContainText('в классе');
+  await teacher.getByPlaceholder('Например, линейные уравнения').fill('Работа по математике');
+  const topic = teacher.locator('.classroom-field select').last();
+  await expect(topic.locator('option')).not.toHaveCount(1);
+  await topic.selectOption({ index: 1 });
+  const task = teacher.locator('.classroom-materials input[type=checkbox]').first();
+  await expect(task).toBeVisible();
+  await task.check();
+  await teacher.getByRole('button', { name: 'Назначить классу' }).click();
+  await expect(teacher.getByText('Работа сохранена.')).toBeVisible();
+  await student.reload();
+  await student.getByRole('button', { name: /Проверочный класс/ }).click();
+  await student.locator('.classroom-list li').filter({ hasText: 'Работа по математике' }).getByRole('button', { name: 'Открыть' }).click();
+  await student.locator('.classroom-work input[type=radio]').first().check();
+  await student.locator('.classroom-work').getByRole('button', { name: 'Проверить' }).click();
+  await expect(student.locator('.classroom-work .adaptive-feedback')).toBeVisible();
+  await teacher.locator('.classroom-list li').filter({ hasText: 'Работа по математике' }).getByRole('button', { name: 'Результаты' }).click();
+  await expect(teacher.getByText(new RegExp(studentName + '.*1 из 1'))).toBeVisible();
+  await studentContext.close();
   await teacherContext.close(); await adminContext.close();
 });
 
