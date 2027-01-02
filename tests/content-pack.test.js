@@ -92,3 +92,12 @@ test('reviews, guides, introductions, notebook examples and recap rows must poin
   await rejects(install(), /refers to lessons it does not define:\n  reviews\.ghost-lesson\n  recapSelections\.other-ghost/);
   await assert.rejects(stat(join(root, 'dist/pack')), { code: 'ENOENT' }, 'an inconsistent pack is not left installed');
 });
+
+test('invalid references do not remove the previously installed pack', async t => {
+  const { root, install } = await app(t);
+  await install();
+  await writeFile(join(root, 'pack/modules/index.js'),
+    empty.replace('export const reviews = {};', `export const reviews = { 'ghost-lesson': ${JSON.stringify(lesson.questions)} };`));
+  await rejects(install(), /reviews\.ghost-lesson/);
+  assert.equal(await readFile(join(root, 'dist/pack/index.js'), 'utf8'), empty);
+});

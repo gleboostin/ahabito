@@ -118,10 +118,9 @@ async function packHash(source) {
   return hash.digest('hex');
 }
 
-/** Checks lessons that only exist after the pack is merged with the app's starter lessons. */
-async function checkReferences(root, exportsValue) {
-  const { lessons } = await import(`${pathToFileURL(join(root, 'dist/content.js'))}?pack=${Date.now()}`);
-  const known = new Set(lessons.map(item => item.id));
+/** The application's lesson catalog is derived from the pack's lessons. */
+function checkReferences(exportsValue) {
+  const known = new Set(exportsValue.lessons.map(item => item.id));
   const missing = [];
   const check = (where, keys) => { for (const key of keys) if (!known.has(key)) missing.push(`${where}.${key}`); };
   check('reviews', Object.keys(exportsValue.reviews));
@@ -175,6 +174,7 @@ export async function installContentPack({ pack = process.env.CONTENT_PACK || DE
     const parsed = exportsSchema.safeParse({ ...loaded });
     if (!parsed.success) throw new ContentPackError(`${where}/modules/index.js exports do not match the content pack format:\n${formatIssues(parsed.error, '')}`);
     exportsValue = parsed.data;
+    checkReferences(exportsValue);
   } catch (error) {
     await rm(staging, { recursive: true, force: true });
     if (error instanceof ContentPackError) throw error;
@@ -183,8 +183,6 @@ export async function installContentPack({ pack = process.env.CONTENT_PACK || DE
 
   await rm(target, { recursive: true, force: true });
   await rename(staging, target);
-  try { await checkReferences(root, exportsValue); }
-  catch (error) { await rm(target, { recursive: true, force: true }); throw error; }
 
   await rm(testsTarget, { recursive: true, force: true });
   if (await exists(join(source, 'tests'))) await cp(join(source, 'tests'), testsTarget, { recursive: true });
