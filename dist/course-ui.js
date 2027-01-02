@@ -131,7 +131,7 @@ function unavailable() {
   return '<section><h1>Не удалось открыть этот шаг</h1><p class="course-lead">Вернись к урокам и попробуй ещё раз. Сохранённые результаты останутся на месте.</p><div class="course-continue"><button class="button button-primary" data-action="leave-lesson">К урокам</button></div></section>';
 }
 
-const themeToggle = () => `<button type="button" class="app-theme-toggle sky-icon-button" data-theme-toggle aria-pressed="false" aria-label="Включить тёмную тему" title="Тёмная тема"><svg class="app-theme-toggle__moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg><svg class="app-theme-toggle__sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button>`;
+const themeToggle = () => `<button type="button" class="app-theme-toggle sky-icon-button" data-theme-toggle aria-pressed="false" aria-label="Включить тёмную тему" title="Тёмная тема">${skyIcon('moon', 'app-theme-toggle__moon')}${skyIcon('sun', 'app-theme-toggle__sun')}</button>`;
 
 /** Six stage tabs of the lesson. They show the position; the course engine
  * decides the order, so they are not links. */
@@ -178,16 +178,18 @@ export function courseView(session, lesson, state, nextLesson = null, continuati
   const split = !finished(course) && step.blockIndex >= 1 && step.blockIndex <= 4 && ['question', 'feedback', 'self-check', 'repair'].includes(course.phase);
   const stageName = finished(course) ? LESSON_STAGES.at(-1) : LESSON_STAGES[step.blockIndex] ?? '';
   return `<div class="lesson-page course-page sky-lesson${split ? ' is-split' : ''}" data-course-phase="${esc(course.phase)}" data-stage="${finished(course) ? plan.blocks.length : step.blockIndex + 1}">
-    <header class="sky-lesson__top lesson-top">
-      <button type="button" class="sky-btn sky-btn--ghost sky-btn--sm sky-lesson__back" data-action="leave-lesson" aria-label="Выйти и сохранить урок">${skyIcon('back')}<span>Назад</span></button>
-      <div class="sky-lesson__title"><small>${subjectName(lesson.subject)} · ${lesson.grade} класс</small><strong>${copyEsc(lesson.title)}</strong></div>
-      <div class="sky-lesson__tools"><button type="button" class="sky-btn sky-btn--ghost sky-btn--sm sky-lesson__tutor" data-action="lesson-tutor" aria-haspopup="dialog">${skyIcon('tutor')}<span>ИИ-репетитор</span></button>${themeToggle()}</div>
-    </header>
-    ${stepper(course, step, plan)}
+    <div class="sky-lesson__head">
+      <header class="sky-lesson__top lesson-top">
+        <button type="button" class="sky-lesson__back" data-action="leave-lesson" aria-label="Выйти и сохранить урок">${skyIcon('back')}<span>Назад</span></button>
+        <div class="sky-lesson__title"><small>${subjectName(lesson.subject)} · ${lesson.grade} класс</small><strong>${copyEsc(lesson.title)}</strong></div>
+        <div class="sky-lesson__tools">${themeToggle()}</div>
+      </header>
+      ${stepper(course, step, plan)}
+    </div>
     <main class="lesson-main course-main sky-lesson__main" id="main-content" tabindex="-1">
       ${split ? lessonNotesView(lesson) : ''}
       <div class="sky-lesson__work">
-        <div class="sky-lesson__status"><span class="lesson-step-label">${stageLabel}${stageName ? ` · ${stageName}` : ''}</span><div class="lesson-progress-row"><div class="lesson-progress" role="progressbar" aria-label="Пройденные шаги основного урока" aria-valuemin="0" aria-valuemax="${plan.steps.length}" aria-valuenow="${completedSteps}"><span style="--value:${completedSteps / plan.steps.length};width:${completedSteps / plan.steps.length * 100}%"></span></div><span>${completedSteps} / ${plan.steps.length}</span></div></div>
+        <div class="sky-lesson__status"><span class="lesson-step-label">${stageLabel}${stageName ? ` · ${stageName}` : ''}</span><button type="button" class="sky-lesson__tutor" data-action="lesson-tutor" aria-haspopup="dialog">${skyIcon('tutor')}<span>ИИ-репетитор</span></button></div><div class="sky-lesson__progress"><div class="lesson-progress-row"><div class="lesson-progress" role="progressbar" aria-label="Пройденные шаги основного урока" aria-valuemin="0" aria-valuemax="${plan.steps.length}" aria-valuenow="${completedSteps}"><span style="--value:${completedSteps / plan.steps.length};width:${completedSteps / plan.steps.length * 100}%"></span></div><span>${completedSteps} / ${plan.steps.length}</span></div></div>
         <div class="course-content">${content}</div>
         ${outline(course, step, plan)}
       </div>

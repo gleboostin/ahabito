@@ -1,5 +1,6 @@
 import { activeNavIndex } from './gooey-nav.js';
 import { skyIcon } from './sky-icons.js';
+import { skyLogo, skyAvatar } from './sky-avatar.js';
 import { COURSES, courseLabel } from './course-filter.js';
 
 // The five primary sections, shared by the header tabs and the phone dock.
@@ -27,7 +28,7 @@ export function sidebarProfileView(learner = {}, account = null) {
   const accountText = escapeText(rawAccount);
   if (rawAccount) {
     return `<a class="app-sidebar__profile" href="#account" aria-label="Аккаунт: ${accountText}">
-        <span class="app-sidebar__avatar" aria-hidden="true">${escapeText([...rawAccount][0].toUpperCase())}</span>
+        <span class="app-sidebar__avatar" aria-hidden="true">${skyAvatar(account?.id || rawAccount, 40)}</span>
         <span class="app-sidebar__who"><strong>${accountText}</strong><small>${grade}</small></span>
       </a>`;
   }
@@ -39,8 +40,7 @@ export function sidebarProfileView(learner = {}, account = null) {
 }
 
 const themeToggle = () => `<button type="button" class="app-theme-toggle sky-icon-button" data-theme-toggle aria-pressed="false" aria-label="Включить тёмную тему" title="Тёмная тема">
-          <svg class="app-theme-toggle__moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></svg>
-          <svg class="app-theme-toggle__sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>
+          ${skyIcon('moon', 'app-theme-toggle__moon')}${skyIcon('sun', 'app-theme-toggle__sun')}
         </button>`;
 
 function courseMenu(course) {
@@ -59,7 +59,7 @@ function courseMenu(course) {
 
 function accountMenu(learner, account, due) {
   const name = accountName(account);
-  const avatar = name ? `<span class="sky-avatar" aria-hidden="true">${escapeText([...name][0].toUpperCase())}</span>` : `<span class="sky-avatar sky-avatar--guest" aria-hidden="true">${skyIcon('user')}</span>`;
+  const avatar = name ? `<span class="sky-avatar" aria-hidden="true">${skyAvatar(account?.id || name, 37)}</span>` : `<span class="sky-avatar sky-avatar--guest" aria-hidden="true">${skyIcon('user')}</span>`;
   const badge = due > 0 ? `<em class="sky-badge"><span class="sr-only">К повторению: </span>${due}</em>` : '';
   const links = [
     ['account', 'user', 'Мой аккаунт'],
@@ -90,13 +90,13 @@ export function cardNavigationView(page = 'today', due = 0, learner = {}, accoun
   return `<header class="sky-header app-header">
     <div class="sky-header__row">
       <div class="sky-header__start">
-        <a class="sky-brand" href="#today" aria-label="Ahabito — на главную"><img src="./assets/ahabito-wordmark.jpg" alt="" width="1774" height="887" draggable="false"></a>
+        <a class="sky-brand" href="#today" aria-label="Ahabito — на главную">${skyLogo()}</a>
         ${courseMenu(course)}
       </div>
       <nav class="sky-tabs" aria-label="Основная навигация"><span class="sky-tabs__indicator" aria-hidden="true"></span>${tabs}</nav>
       <div class="sky-header__actions">
         <button type="button" class="sky-search-button" data-sky-search aria-keyshortcuts="Meta+K Control+K" aria-label="Поиск по темам">${skyIcon('search')}<kbd>⌘K</kbd></button>
-        <a class="sky-streak" href="#progress" aria-label="Серия занятий: ${days}">${skyIcon('flame')}<b>${days}</b></a>
+        <a class="sky-streak" href="#progress" aria-label="Серия занятий: ${days}">${skyIcon('flame')}<strong>${days}</strong></a>
         ${themeToggle()}
         ${accountMenu(learner, account, dueCount)}
       </div>

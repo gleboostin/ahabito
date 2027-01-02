@@ -266,16 +266,13 @@ function AdaptiveApp({ api, user, route }) {
   const selection = useAdaptiveCourses(api, user?.id);
   return <div className="adaptive-practice">
     <header className="adaptive-practice__header">
-      <a className="ah-link" href="#today">Главная</a>
-      <h1>Адаптивная практика</h1>
-      <div className="adaptive-practice__tools">
-        <nav className="adaptive-tabs" aria-label="Разделы адаптивной практики">
-          <a href="#adaptive" aria-current={!mapPage ? 'page' : undefined}>Тренировка</a>
-          <a href="#adaptive/map" aria-current={mapPage ? 'page' : undefined}>Карта навыков</a>
-        </nav>
-        <CoursePicker selection={selection} />
-      </div>
+      <h1>Тренажёр</h1>
+      <CoursePicker selection={selection} />
     </header>
+    <nav className="adaptive-tabs" aria-label="Разделы адаптивной практики">
+      <a href="#adaptive" aria-current={!mapPage ? 'page' : undefined}>Тренировка</a>
+      <a href="#adaptive/map" aria-current={mapPage ? 'page' : undefined}>Карта навыков</a>
+    </nav>
     {selection.error && <div className="adaptive-error" role="alert"><p>{publicError(selection.error)}</p>
       {!selection.course && <button type="button" className="ah-btn ah-btn--soft" onClick={selection.reload}>Обновить</button>}</div>}
     {!user ? <section className="ah-panel adaptive-guest"><p>Войди, чтобы сохранять ответы и продолжать тренировку на любом устройстве.</p>

@@ -50,9 +50,9 @@ test('course switcher lists pack subjects as filters, exam courses as trainer li
 });
 
 test('streak chip shows the real streak and never a negative or fractional count', () => {
-  assert.match(cardNavigationView('today', 0, {}, null, { streak: 4 }), /aria-label="Серия занятий: 4"[^>]*>[\s\S]*?<b>4<\/b>/);
-  assert.match(cardNavigationView('today', 0, {}, null, { streak: -3 }), /<b>0<\/b>/);
-  assert.match(cardNavigationView('today', 0, {}, null, { streak: 1.5 }), /<b>0<\/b>/);
+  assert.match(cardNavigationView('today', 0, {}, null, { streak: 4 }), /aria-label="Серия занятий: 4"[^>]*>[\s\S]*?<strong>4<\/strong>/);
+  assert.match(cardNavigationView('today', 0, {}, null, { streak: -3 }), /<strong>0<\/strong>/);
+  assert.match(cardNavigationView('today', 0, {}, null, { streak: 1.5 }), /<strong>0<\/strong>/);
 });
 
 test('mobile navigation exposes the same five labeled native links without review badges', () => {
@@ -75,7 +75,7 @@ test('account menu profile card distinguishes a signed-in account from a local g
   const signedIn = sidebarProfileView({ name: 'глеб', grade: 9 }, { username: 'gleb_math' });
   assert.match(signedIn, /href="#account"/);
   assert.match(signedIn, /<strong>gleb_math<\/strong><small>9 класс<\/small>/);
-  assert.match(sidebarProfileView({}, { username: '&amp' }), />&amp;<\/span>/);
+  assert.match(sidebarProfileView({}, { username: '&amp' }), /<strong>&amp;amp<\/strong>/);
   assert.match(sidebarProfileView({}, null), /Войти или создать аккаунт/);
-  assert.match(cardNavigationView('today', 0, {}, { username: 'gleb_math' }), /class="sky-avatar"[^>]*>G<\/span>/);
+  assert.match(cardNavigationView('today', 0, {}, { username: 'gleb_math' }), /class="sky-avatar"[^>]*><svg class="sky-face"/);
 });

@@ -1,42 +1,67 @@
-// Flat subject illustrations of the Sky design. They are decorative: hidden
-// from assistive technology and drawn with theme tokens, so both themes work.
-const frame = (body, label = '') => `<svg class="sky-art" viewBox="0 0 300 220" fill="none" aria-hidden="true" focusable="false" data-art="${label}">${body}</svg>`;
+// Subject illustrations of the Sky design, as in the reference prototype: one
+// coordinate plane, a grid-paper backdrop and a two-ink palette. They are
+// decorative (hidden from assistive technology) and read theme tokens.
 
-const grid = `<g class="sky-art__grid">${Array.from({ length: 9 }, (_, i) => `<path d="M${30 + i * 30} 20v170"/>`).join('')}${Array.from({ length: 6 }, (_, i) => `<path d="M20 ${40 + i * 30}h260"/>`).join('')}</g>`;
-const spark = (x, y) => `<path class="sky-art__spark" d="M${x - 6} ${y}h12M${x} ${y - 6}v12"/>`;
+const range = n => Array.from({ length: n }, (_, i) => i);
 
-const algebra = frame(`${grid}
-  <path class="sky-art__axis" d="M40 190h240M40 190V22"/><path class="sky-art__axis" d="m274 185 6 5-6 5M35 28l5-6 5 6"/>
-  <g class="sky-art__bars">
-    <path class="sky-art__bar-side" d="M78 190v-42l14-8v42z"/><path class="sky-art__bar" d="M60 190v-42h18v42z"/><path class="sky-art__bar-top" d="M60 148l14-8h18l-14 8z"/>
-    <path class="sky-art__bar-side" d="M126 190v-70l14-8v70z"/><path class="sky-art__bar" d="M108 190v-70h18v70z"/><path class="sky-art__bar-top" d="M108 120l14-8h18l-14 8z"/>
-    <path class="sky-art__bar-side" d="M174 190v-96l14-8v96z"/><path class="sky-art__bar" d="M156 190v-96h18v96z"/><path class="sky-art__bar-top" d="M156 94l14-8h18l-14 8z"/>
-    <path class="sky-art__bar-side is-strong" d="M222 190v-132l14-8v132z"/><path class="sky-art__bar is-strong" d="M204 190v-132h18v132z"/><path class="sky-art__bar-top is-strong" d="M204 58l14-8h18l-14 8z"/>
-  </g>
-  <path class="sky-art__line" d="M52 150 96 118l44 12 46-46 52-44"/>
-  <path class="sky-art__line" d="m226 36 14-10-3 17"/>
-  <circle class="sky-art__dot" cx="52" cy="150" r="5"/><circle class="sky-art__dot" cx="96" cy="118" r="5"/><circle class="sky-art__dot" cx="140" cy="130" r="5"/><circle class="sky-art__dot" cx="186" cy="84" r="5"/>
-  ${spark(268, 60)}${spark(70, 52)}${spark(262, 150)}`, 'algebra');
+const defs = `<defs>
+  <pattern id="sky-grid-paper" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" stroke="var(--art-grid)" stroke-width="1.1"/></pattern>
+  <radialGradient id="sky-grid-fade"><stop offset=".5" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+  <mask id="sky-art-frame"><ellipse cx="171" cy="123" rx="178" ry="137" fill="url(#sky-grid-fade)"/></mask>
+  <pattern id="sky-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path d="M0 0V5" stroke="#295BBF" stroke-width="1.6"/></pattern>
+</defs><path d="M0 0H330V240H0z" fill="url(#sky-grid-paper)" mask="url(#sky-art-frame)"/>`;
 
-const geometry = frame(`${grid}
-  <circle class="sky-art__circle" cx="196" cy="92" r="58"/>
-  <path class="sky-art__face" d="M60 186 196 34v152z"/>
-  <path class="sky-art__edge" d="M60 186 196 34v152z"/>
-  <path class="sky-art__axis" d="M180 186v-16h16"/>
-  <path class="sky-art__line is-dashed" d="M196 34 128 110"/>
-  <path class="sky-art__edge is-accent" d="M60 186h136"/>
-  <circle class="sky-art__dot" cx="60" cy="186" r="5"/><circle class="sky-art__dot" cx="196" cy="34" r="5"/><circle class="sky-art__dot" cx="196" cy="186" r="5"/>
-  <text class="sky-art__label" x="112" y="206">a</text><text class="sky-art__label" x="206" y="116">b</text><text class="sky-art__label" x="112" y="102">c</text>
-  ${spark(260, 180)}${spark(60, 60)}${spark(262, 36)}`, 'geometry');
+const italic = 'font-family="Georgia, serif" font-style="italic"';
 
-const practice = frame(`${grid}
-  <rect class="sky-art__card" x="60" y="40" width="180" height="140" rx="16"/>
-  <path class="sky-art__edge" d="M84 76h100M84 100h132M84 124h80"/>
-  <circle class="sky-art__target" cx="214" cy="150" r="34"/><circle class="sky-art__target is-inner" cx="214" cy="150" r="18"/><circle class="sky-art__dot is-accent" cx="214" cy="150" r="6"/>
-  ${spark(268, 60)}${spark(44, 170)}`, 'practice');
+const bars = () => {
+  const fills = [['#d1e8ff', '#9fc9ff', '#eef8ff'], ['#a7d1ff', '#76abff', '#d5ebff'], ['#74adff', '#4784fc', '#b4d8ff'], ['#3979f6', '#1e5cda', '#8ebeff']];
+  const heights = [32, 60, 83, 118];
+  return range(4).map(i => {
+    const x = 86 + i * 46, y = 184 - i * 15, h = heights[i], [front, side, top] = fills[i];
+    return `<g transform="translate(${x},${y})" stroke-width="1.65"><path d="M-9 4 21 17 55 5 26-6Z" fill="#6397ff" stroke="none" opacity=".22"/><path d="M0 0v-${h}l22 11v${h}Z" fill="${front}"/><path d="M22 11v-${h}l29 -9v${h}Z" fill="${side}"/><path d="M22 11v-${h}l29 -9v${h}Z" fill="url(#sky-hatch)" opacity=".68"/><path d="M0 -${h}l29 -9 22 11-29 9Z" fill="${top}"/></g>`;
+  }).join('');
+};
 
-const arts = { algebra, geometry, practice };
+const data = `<g stroke="var(--art-line)" stroke-width="1.35">
+  <path d="M54 177 244 116 300 145 111 210Z" fill="var(--art-paper)"/>
+  <g stroke-width=".8" opacity=".5">${range(10).map(i => `<path d="M${54 + i * 19} ${177 - i * 6.1}l56 31"/>`).join('')}${[1, 2, 3].map(i => `<path d="M${54 + i * 14} ${177 + i * 8}l190 -63"/>`).join('')}</g>
+  <path d="M38 182 111 210 312 141M111 210V219M54 177V57m-4 7 4-8 4 7M312 141l-9-1m9 1-6 6"/>
+  <path d="M54 77 252 16M54 107 261 42M54 138 260 72M54 167 270 101" opacity=".48" stroke-dasharray="3 5"/>
+  ${bars()}
+  <path d="M37 139 105 92 138 97 213 22" stroke="#2563eb" stroke-width="4.1"/>
+  <path d="m199 23 17-5-4 18Z" fill="#2563eb" stroke="#2563eb"/>
+  ${[[37, 139], [105, 92], [138, 97]].map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="5.5" fill="white" stroke="#2563eb" stroke-width="3"/>`).join('')}
+  <g stroke-width="1.8"><path d="M98 46h13m-6-6v13M277 186h11m-5-5v10M295 72h8m-4-4v8M35 103h7m-3-4v8"/></g>
+</g><g fill="var(--art-line)" ${italic} font-size="16"><text x="307" y="159">x</text><text x="39" y="55">y</text></g>`;
 
-export function skyArt(subject) {
-  return arts[subject] ?? algebra;
+const algebra = `<g stroke="var(--art-line)" stroke-width="1.8">
+  <path d="M31 182H289l-8-5m8 5-8 5M161 214V26l-5 8m5-8 5 8"/>
+  <path d="M53 34Q161 330 269 34" stroke="#2563EB" stroke-width="4"/>
+  <path d="M84 107H238V182M84 107V182M53 34H269" stroke-dasharray="4 5" opacity=".65"/>
+  <g fill="var(--c-surface)" stroke-width="3"><circle cx="84" cy="107" r="5"/><circle cx="238" cy="107" r="5"/><circle cx="161" cy="182" r="5"/></g>
+  <g fill="var(--art-line)" stroke="none" ${italic}><text x="180" y="69" font-size="22">y = x²</text><text x="177" y="199">0</text><text x="276" y="203">x</text><text x="143" y="25">y</text></g>
+</g>`;
+
+const geometry = `<g stroke="var(--art-line)" stroke-width="2.2">
+  <path d="M77 95 148 26 216 96 146 164Z" fill="#d8ebff"/>
+  <path d="M77 95 146 164H77Z" fill="var(--art-paper)"/>
+  <path d="M77 95V164H8V95Z" fill="#99c6fd"/>
+  <path d="M77 164H146V233H77Z" fill="#3b82f6"/>
+  <path d="M77 151H90V164M150 26l-4 138M77 95l139 1" stroke-dasharray="4 5"/>
+  <text x="174" y="191" fill="var(--art-line)" stroke="none" font-size="25" ${italic}>a² + b² = c²</text>
+</g>`;
+
+const logic = `<g stroke="var(--art-line)" stroke-width="2.3">
+  <circle cx="163" cy="122" r="88" fill="#d6eaff"/>
+  <path d="M163 122V34A88 88 0 1 0 251 122Z" fill="#71acff"/>
+  <path d="M163 122V210A88 88 0 0 1 75 122Z" fill="#2563eb"/>
+  <path d="M176 110V22A88 88 0 0 1 264 110Z" fill="#e3f2ff"/>
+  <g ${italic} stroke="none" font-size="23" fill="#143f87"><text x="190" y="83">¼</text><text x="108" y="164" fill="white">25%</text><text x="112" y="95">½</text></g>
+</g>`;
+
+const ART = { algebra, geometry, sat: data, practice: data, ort: logic };
+
+/** The illustration for a subject; unknown subjects get the data chart. */
+export function skyArt(subject, className = 'sky-art') {
+  return `<svg class="${className}" viewBox="0 0 330 240" fill="none" aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round" data-art="${ART[subject] ? subject : 'sat'}">${defs}${ART[subject] || data}</svg>`;
 }

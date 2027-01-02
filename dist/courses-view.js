@@ -44,45 +44,48 @@ const statusMark = key => `<span class="sky-status sky-status--${key}" aria-hidd
 
 function moduleCard(module) {
   const titleId = `module-${esc(module.id)}`;
-  return `<article class="sky-card sky-module" aria-labelledby="${titleId}">
-      <header class="sky-module__head">
+  return `<section class="sky-card sky-module" aria-labelledby="${titleId}">
+      <div class="sky-module__head">
         <span class="sky-tile sky-tile--${module.subject}">${skyIcon(module.subject)}</span>
-        <span class="sky-module__title"><small>${subjectTitle(module.subject)} ${module.grade}${module.label ? ` · ${esc(module.label)}` : ''}</small><strong id="${titleId}">${esc(module.title)}</strong></span>
-        <b class="sky-module__percent" aria-label="Изучено ${module.done} из ${module.total}">${module.percent}%</b>
-      </header>
+        <div class="sky-module__title"><p>${subjectTitle(module.subject)} ${module.grade}${module.label ? ` · ${esc(module.label)}` : ''}</p><h2 id="${titleId}">${esc(module.title)}</h2></div>
+        <strong class="sky-module__percent" aria-label="Изучено ${module.done} из ${module.total}">${module.percent}%</strong>
+      </div>
       <span class="sky-bar" aria-hidden="true"><i style="--value:${module.percent / 100}"></i></span>
-      <ol class="sky-module__lessons">${module.rows.map(row => `<li class="sky-module__lesson is-${row.status.key}">
+      ${module.rows.map(row => `<button type="button" class="sky-topic is-${row.status.key}" data-lesson="${esc(row.id)}" aria-label="${row.status.action}: ${esc(row.title)}">
         ${statusMark(row.status.key)}
-        <span class="sky-row__text"><strong>${esc(row.title)}</strong><small>${esc(row.status.text)}<span class="sky-dot"></span>${LESSON_DURATION_LABEL}</small></span>
-        <button type="button" class="sky-link sky-module__action" data-lesson="${esc(row.id)}" aria-label="${row.status.action}: ${esc(row.title)}">${row.status.action}${skyIcon('right')}</button>
-      </li>`).join('')}</ol>
-    </article>`;
+        <span class="sky-topic__text"><b>${esc(row.title)}</b><span class="sky-meta">${esc(row.status.text)}<i></i>${LESSON_DURATION_LABEL}</span></span>
+        <span class="sky-topic__start">${row.status.action}</span>${skyIcon('right')}
+      </button>`).join('')}
+    </section>`;
 }
 
-function filters(course, grade) {
+function filters(course) {
   const chip = item => {
     if (item.kind === 'pack') return `<button type="button" class="sky-filter" data-course-filter="${item.id}" aria-pressed="${course === item.id}">${item.label}</button>`;
-    if (item.kind === 'trainer') return `<a class="sky-filter" href="${item.href}">${item.label}${skyIcon('arrow')}</a>`;
-    return `<button type="button" class="sky-filter" disabled title="Материалы готовятся">${item.label}<small>скоро</small></button>`;
+    if (item.kind === 'trainer') return `<a class="sky-filter" href="${item.href}" title="Курс тренажёра">${item.label}</a>`;
+    return `<button type="button" class="sky-filter" disabled title="Материалы готовятся">${item.label}</button>`;
   };
-  return `<div class="sky-filters" role="group" aria-label="Курс"><button type="button" class="sky-filter" data-course-filter="" aria-pressed="${!course}">Все</button>${COURSES.map(chip).join('')}</div>
-    <nav class="sky-grades" aria-label="Класс">${GRADES.map(value => `<a class="sky-grades__link" href="#courses/${value}"${value === grade ? ' aria-current="page"' : ''}>${value}<span class="sr-only"> класс</span></a>`).join('')}</nav>`;
+  return `<div class="sky-filters" role="group" aria-label="Курс"><button type="button" class="sky-filter" data-course-filter="" aria-pressed="${!course}">Все</button>${COURSES.map(chip).join('')}</div>`;
+}
+
+function gradeSelect(grade, ownGrade) {
+  return `<label class="sky-grade-select"><span>${grade === ownGrade ? 'Другие классы' : `${grade} класс`}${skyIcon('down')}</span>
+      <select data-courses-grade aria-label="Другие классы">${GRADES.map(value => `<option value="${value}"${value === grade ? ' selected' : ''}>${value} класс${value === ownGrade ? ' · мой' : ''}</option>`).join('')}</select>
+    </label>`;
 }
 
 export function coursesView(state, lessons, { grade, course = '', ownGrade } = {}) {
   const modules = courseModules(state, lessons, { grade, course });
-  const pool = lessons.filter(lesson => lesson.grade === grade && (!course || lesson.subject === course));
-  const done = pool.filter(lesson => lessonReady(state.progress?.[lesson.id], lesson)).length;
+  const other = Number.isFinite(ownGrade) && ownGrade > 0 && grade !== ownGrade;
   return `<div class="sky-page sky-courses">
-    <header class="sky-page__head">
-      <div class="sky-page__title"><h1>Курсы</h1><span class="sky-chip sky-chip--outline">${grade} класс${grade === ownGrade ? ' · мой' : ''}</span></div>
-      <span class="sky-meta">${skyIcon('check')}Изучено ${done} из ${pool.length}</span>
-    </header>
-    <div class="sky-courses__bar">${filters(course, grade)}</div>
-    ${modules.length ? `<div class="sky-courses__grid">${modules.map(moduleCard).join('')}</div>` : `<section class="sky-card"><p class="sky-empty">В активном пакете пока нет уроков для ${grade} класса.</p></section>`}
+    <header class="sky-page__head"><h1>Курсы</h1>${gradeSelect(grade, ownGrade)}</header>
+    ${filters(course)}
+    ${other ? `<div class="sky-courses__browse"><p>Программа ${grade} класса по алгебре и геометрии</p><a class="sky-link" href="#courses/${ownGrade}">Вернуться в свой класс</a></div>` : ''}
+    ${modules.length ? `<div class="sky-courses__grid${course ? ' is-single' : ''}">${modules.map(moduleCard).join('')}</div>` : `<section class="sky-card"><p class="sky-empty">В активном пакете пока нет уроков для ${grade} класса.</p></section>`}
     <section class="sky-card sky-courses__more">
-      <div class="sky-ask__copy"><span class="sky-tile sky-tile--sat">${skyIcon('sat')}</span><div><h2>SAT Math и ОРТ</h2><p class="sky-muted">Экзаменационные курсы идут в тренажёре: диагностика, карта навыков и задания по уровню.</p></div></div>
-      <a class="sky-btn sky-btn--soft" href="#adaptive">Открыть тренажёр${skyIcon('arrow')}</a>
+      <span class="sky-tile sky-tile--sat">${skyIcon('sat')}</span>
+      <div><h2>SAT Math и ОРТ</h2><p class="sky-muted">Экзаменационные курсы идут в тренажёре: диагностика, карта навыков и задания по уровню.</p></div>
+      <a class="sky-begin" href="#adaptive">Открыть тренажёр${skyIcon('right')}</a>
     </section>
   </div>`;
 }

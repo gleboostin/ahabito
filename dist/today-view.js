@@ -10,10 +10,10 @@ import { filterLessons } from './course-filter.js';
 import { skyIcon } from './sky-icons.js';
 import { skyArt } from './sky-art.js';
 import { openStudentCard } from './student-card.js';
+import { skyAvatar, rankMark } from './sky-avatar.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const subjectTitle = subject => subject === 'geometry' ? 'Геометрия' : 'Алгебра';
-const initials = value => Array.from(String(value || '?').trim()).slice(0, 2).join('').toUpperCase();
 const plural = (n, one, few, many) => n % 100 >= 11 && n % 100 <= 14 ? many : n % 10 === 1 ? one : n % 10 >= 2 && n % 10 <= 4 ? few : many;
 
 export function todayDateLabel(now = new Date()) {
@@ -62,72 +62,82 @@ export function createTodayData(state = {}, lessons = [], { stats, name = '', co
   };
 }
 
+const subjectIcon = subject => skyIcon(subject === 'geometry' ? 'geometry' : 'algebra');
+const courseName = item => `${subjectTitle(item.subject)} ${item.grade}`;
+
 function heroView(data) {
   const lesson = data.current;
   if (!lesson) {
     return `<section class="sky-card sky-hero" aria-labelledby="today-hero-title">
-      <div class="sky-hero__copy">
-        <span class="sky-chip">${skyIcon('check')}Программа пройдена</span>
-        <h2 class="sky-hero__title" id="today-hero-title">Все уроки плана завершены</h2>
-        <p class="sky-muted">Загляни в повторение или выбери тему другого класса в курсах.</p>
-        <div class="sky-hero__actions"><a class="sky-btn sky-btn--primary" href="#courses">Открыть курсы ${skyIcon('arrow')}</a></div>
+      ${skyArt('practice', 'sky-art sky-hero__art')}
+      <div class="sky-hero__body">
+        <div class="sky-hero__meta"><span class="sky-label">${skyIcon('check')}Программа пройдена</span></div>
+        <h2 id="today-hero-title">Все уроки плана завершены</h2>
+        <div class="sky-milestone"><p>Загляни в повторение или выбери тему другого класса.</p></div>
+        <a class="sky-cta" href="#courses">Открыть курсы${skyIcon('arrow')}</a>
       </div>
-      <div class="sky-hero__art">${skyArt('practice')}</div>
     </section>`;
   }
   const stage = lesson.stage;
-  const segments = LESSON_STAGES.map((name, index) => `<i class="${index < stage.done ? 'is-done' : index === stage.index && stage.started ? 'is-current' : ''}" title="${name}"></i>`).join('');
-  const action = stage.started ? 'Продолжить занятие' : 'Начать урок';
+  const reached = stage.started ? stage.index : stage.done - 1;
+  const segments = LESSON_STAGES.map((name, index) => `<i class="${index <= Math.max(reached, stage.index) ? 'is-filled' : ''}" title="${name}"></i>`).join('');
   return `<section class="sky-card sky-hero" aria-labelledby="today-hero-title">
-      <div class="sky-hero__copy">
-        <div class="sky-hero__meta"><span class="sky-chip sky-chip--${lesson.subject}">${skyIcon(lesson.subject)}${subjectTitle(lesson.subject)} · ${lesson.grade} класс</span><span class="sky-meta">${skyIcon('clock')}${LESSON_DURATION_LABEL}</span></div>
-        <h2 class="sky-hero__title" id="today-hero-title">${esc(lesson.title)}</h2>
-        <p class="sky-hero__stage">Этап ${stage.index + 1} из ${LESSON_STAGES.length}<span class="sky-dot"></span><b>${stage.label}</b></p>
-        <div class="sky-segments" role="progressbar" aria-label="Этапы урока" aria-valuemin="0" aria-valuemax="${LESSON_STAGES.length}" aria-valuenow="${stage.done}" aria-valuetext="Пройдено этапов: ${stage.done} из ${LESSON_STAGES.length}">${segments}</div>
-        <div class="sky-hero__actions"><button type="button" class="sky-btn sky-btn--primary" data-lesson="${esc(lesson.id)}">${action} ${skyIcon('arrow')}</button><a class="sky-btn sky-btn--ghost" href="#theory/${esc(lesson.id)}">${skyIcon('book')}Конспект</a></div>
+      ${skyArt(lesson.subject, 'sky-art sky-hero__art')}
+      <div class="sky-hero__body">
+        <div class="sky-hero__meta"><span class="sky-label">${subjectIcon(lesson.subject)}${courseName(lesson)}</span><span class="sky-meta">${skyIcon('clock')}${LESSON_DURATION_LABEL}</span></div>
+        <h2 id="today-hero-title">${esc(lesson.title)}</h2>
+        <div class="sky-milestone">
+          <p>Этап ${stage.index + 1} из ${LESSON_STAGES.length} <b>·</b> <strong>${stage.label}</strong></p>
+          <div class="sky-segments" role="progressbar" aria-label="Этапы урока" aria-valuemin="0" aria-valuemax="${LESSON_STAGES.length}" aria-valuenow="${stage.done}" aria-valuetext="Пройдено этапов: ${stage.done} из ${LESSON_STAGES.length}">${segments}</div>
+        </div>
+        <button type="button" class="sky-cta" data-lesson="${esc(lesson.id)}">${stage.started ? 'Продолжить занятие' : 'Начать занятие'}${skyIcon('arrow')}</button>
       </div>
-      <div class="sky-hero__art">${skyArt(lesson.subject)}</div>
     </section>`;
 }
 
 function reviewView(data) {
-  const rows = data.due.map(item => `<li class="sky-row">
-      <span class="sky-tile sky-tile--sm sky-tile--${item.subject}">${skyIcon(item.subject)}</span>
-      <span class="sky-row__text"><strong>${esc(item.title)}</strong><small>${subjectTitle(item.subject)}<span class="sky-dot"></span>${item.grade} класс</small></span>
-      <button type="button" class="sky-btn sky-btn--warm sky-btn--sm" data-review="${esc(item.id)}" aria-label="Повторить: ${esc(item.title)}">Повторить</button>
+  const rows = data.due.map(item => `<li class="sky-review__row">
+      <span class="sky-tile sky-tile--sm sky-tile--${item.subject}">${subjectIcon(item.subject)}</span>
+      <span class="sky-review__text"><h3>${esc(item.title)}</h3><span class="sky-meta">${subjectTitle(item.subject)}<i></i>${item.grade} класс</span></span>
+      <button type="button" class="sky-repeat" data-review="${esc(item.id)}" aria-label="Повторить: ${esc(item.title)}">Повторить</button>
     </li>`).join('');
-  return `<section class="sky-card sky-review" aria-labelledby="today-review-title">
-      <div class="sky-card__head"><h2 id="today-review-title">Повторить сегодня${data.dueCount ? ` <span class="sky-badge" aria-label="всего ${data.dueCount}">${data.dueCount}</span>` : ''}</h2>${data.dueCount > data.due.length ? '<a class="sky-link" href="#review">Все' + skyIcon('arrow') + '</a>' : ''}</div>
-      ${rows ? `<ul class="sky-list">${rows}</ul>` : `<p class="sky-empty">Сегодня повторять нечего. Пройденные темы вернутся сюда через день, потом через 3, 7 и 14 дней.</p>`}
+  const more = data.dueCount > data.due.length ? `<a class="sky-link sky-review__more" href="#review">Ещё ${data.dueCount - data.due.length}${skyIcon('arrow')}</a>` : '';
+  return `<section class="sky-card sky-panel sky-review" aria-labelledby="today-review-title">
+      <div class="sky-panel__head"><h2 id="today-review-title">Повторить сегодня</h2><span class="sky-due" aria-label="всего ${data.dueCount}">${data.dueCount}</span></div>
+      ${rows ? `<ul class="sky-review__list">${rows}</ul>${more}` : `<div class="sky-review__done"><span class="sky-link">${skyIcon('check')}Сегодня повторять нечего</span><p>На сегодня заданий больше нет. Пройденные темы вернутся сюда через 1, 3, 7 и 14 дней.</p></div>`}
     </section>`;
 }
 
 function upcomingView(data) {
-  const rows = data.upcoming.map(item => `<li class="sky-row sky-row--lesson">
-      <span class="sky-tile sky-tile--${item.subject}">${skyIcon(item.subject)}</span>
-      <span class="sky-row__text"><strong>${esc(item.title)}</strong><small>${subjectTitle(item.subject)}<span class="sky-dot"></span>${item.grade} класс<span class="sky-dot"></span>${item.stage.started ? `Этап ${item.stage.index + 1}: ${item.stage.label}` : LESSON_DURATION_LABEL}</small></span>
-      <span class="sky-row__meter"><span class="sky-bar" aria-hidden="true"><i style="--value:${item.percent / 100}"></i></span><b>${item.percent}%</b></span>
-      <button type="button" class="sky-btn sky-btn--soft sky-btn--sm" data-lesson="${esc(item.id)}" aria-label="${item.stage.started ? 'Продолжить' : 'Начать'}: ${esc(item.title)}">${item.stage.started ? 'Продолжить' : 'Начать'}${skyIcon('right')}</button>
-    </li>`).join('');
-  return `<section class="sky-card sky-upcoming" aria-labelledby="today-upcoming-title">
-      <div class="sky-card__head"><h2 id="today-upcoming-title">Ближайшие уроки</h2><a class="sky-link" href="#courses">Все курсы${skyIcon('arrow')}</a></div>
-      ${rows ? `<ul class="sky-list">${rows}</ul>` : '<p class="sky-empty">В плане больше нет уроков. Открой курсы, чтобы выбрать тему.</p>'}
+  const rows = data.upcoming.map(item => {
+    const verb = item.stage.started ? 'Продолжить' : 'Начать';
+    return `<li class="sky-up__row">
+      <span class="sky-tile sky-tile--${item.subject}">${subjectIcon(item.subject)}</span>
+      <span class="sky-up__info"><button type="button" class="sky-up__title" data-lesson="${esc(item.id)}">${esc(item.title)}</button><span class="sky-meta">${subjectTitle(item.subject)}<i></i>${skyIcon('clock')}${LESSON_DURATION_LABEL}</span></span>
+      <span class="sky-up__progress"><span class="sky-bar" aria-hidden="true"><i style="--value:${item.percent / 100}"></i></span><strong>${item.percent}%</strong></span>
+      <button type="button" class="sky-begin" data-lesson="${esc(item.id)}" aria-label="${verb}: ${esc(item.title)}">${verb}${skyIcon('right')}</button>
+    </li>`;
+  }).join('');
+  return `<section class="sky-card sky-panel sky-up" aria-labelledby="today-upcoming-title">
+      <div class="sky-panel__head"><h2 id="today-upcoming-title">Ближайшие уроки</h2><a class="sky-link" href="#courses">Все курсы${skyIcon('arrow')}</a></div>
+      ${rows ? `<ul class="sky-up__list">${rows}</ul>` : `<div class="sky-up__empty"><p>В плане больше нет уроков.</p><a class="sky-link" href="#courses">Открыть программу${skyIcon('arrow')}</a></div>`}
     </section>`;
 }
 
 function weekView(data) {
-  const days = data.week.map(day => `<li class="sky-week__day${day.active ? ' is-active' : ''}${day.today ? ' is-today' : ''}"${day.today ? ' aria-current="date"' : ''}><span>${esc(day.label)}</span><i aria-hidden="true">${day.active ? skyIcon('check') : ''}</i><span class="sr-only">${day.active ? 'занимался' : 'без занятий'}</span></li>`).join('');
-  return `<section class="sky-card sky-week" aria-labelledby="today-week-title">
-      <div class="sky-card__head"><h2 id="today-week-title">Прогресс недели</h2><small>${data.activeDays} из 7 ${plural(data.activeDays, 'дня', 'дней', 'дней')}</small></div>
+  const days = data.week.map(day => `<li class="sky-week__day${day.active ? ' is-reached' : ''}${day.today ? ' is-now' : ''}"${day.today ? ' aria-current="date"' : ''}><span>${esc(day.label)}</span><i aria-hidden="true">${day.active ? skyIcon('check') : day.today ? '<b></b>' : ''}</i><span class="sr-only">${day.active ? 'занимался' : 'без занятий'}</span></li>`).join('');
+  return `<div class="sky-week" aria-labelledby="today-week-title">
+      <div class="sky-week__head"><h2 id="today-week-title">Прогресс недели</h2><strong>${data.activeDays} из 7 ${plural(data.activeDays, 'дня', 'дней', 'дней')}</strong></div>
       <ol class="sky-week__days">${days}</ol>
-      <div class="sky-week__goal"><span class="sky-bar" aria-hidden="true"><i style="--value:${data.activeDays / 7}"></i></span><small>${data.streak ? `Серия: ${data.streak} ${plural(data.streak, 'день', 'дня', 'дней')} подряд` : 'Позанимайся сегодня, чтобы начать серию'}</small></div>
-    </section>`;
+    </div>`;
 }
 
-const leadersShell = () => `<section class="sky-card sky-leaders" aria-labelledby="today-leaders-title">
-      <div class="sky-card__head"><h2 id="today-leaders-title">Лидеры рейтинга</h2><a class="sky-link" href="#rating">Рейтинг${skyIcon('arrow')}</a></div>
+const leadersShell = () => `<div class="sky-leaders" aria-labelledby="today-leaders-title">
+      <div class="sky-leaders__head"><h2 id="today-leaders-title">Лидеры рейтинга</h2><a class="sky-leaders__all" href="#rating">Топ-5</a></div>
       <div id="today-leaders" aria-live="polite"><p class="sky-empty" role="status">Загружаем рейтинг…</p></div>
-    </section>`;
+    </div>`;
+
+const resultsView = data => `<section class="sky-card sky-panel sky-results" aria-label="Неделя и рейтинг">${weekView(data)}${leadersShell()}</section>`;
 
 const nameOf = row => String(row?.displayName || row?.username || 'Ученик');
 
@@ -137,9 +147,11 @@ export function leadersMarkup(data) {
   if (!rows.length) return '<p class="sky-empty">Рейтинг пока пуст: в него попадут ученики с подтверждёнными темами.</p>';
   return `<ol class="sky-leaders__list">${rows.map(row => {
     const place = Number(row.place), points = Number(row.points) || 0;
-    const person = `<span class="sky-leaders__avatar" aria-hidden="true">${esc(initials(nameOf(row)))}</span><span class="sky-leaders__name">${esc(nameOf(row))}${row.isCurrent ? ' · ты' : ''}</span>`;
-    const who = typeof row.id === 'string' && row.id ? `<button type="button" class="sky-leaders__person" data-student-card="${esc(row.id)}" aria-haspopup="dialog" title="Открыть профиль">${person}</button>` : `<span class="sky-leaders__person">${person}</span>`;
-    return `<li class="sky-leaders__row${row.isCurrent ? ' is-current' : ''}"${row.isCurrent ? ' aria-current="true"' : ''}><span class="sky-leaders__place${place <= 3 ? ` is-medal place-${place}` : ''}" aria-label="Место ${place}">${place}</span>${who}<span class="sky-leaders__points">${points.toLocaleString('ru-RU')} <small>${plural(points, 'балл', 'балла', 'баллов')}</small></span></li>`;
+    const inner = `${rankMark(place)}<span class="sky-leaders__avatar" aria-hidden="true">${skyAvatar(row.id || nameOf(row), 30)}</span><b class="sky-leaders__name">${esc(nameOf(row))}${row.isCurrent ? ' · ты' : ''}</b><strong class="sky-leaders__points">${points.toLocaleString('ru-RU')} <span>${plural(points, 'балл', 'балла', 'баллов')}</span></strong>`;
+    const body = typeof row.id === 'string' && row.id
+      ? `<button type="button" class="sky-leaders__row" data-student-card="${esc(row.id)}" aria-haspopup="dialog" title="Открыть профиль">${inner}</button>`
+      : `<span class="sky-leaders__row">${inner}</span>`;
+    return `<li class="${row.isCurrent ? 'is-current' : ''}"${row.isCurrent ? ' aria-current="true"' : ''}>${body}</li>`;
   }).join('')}</ol>`;
 }
 
@@ -173,15 +185,12 @@ export function skyTodayView(data, { askForm = '', now = new Date() } = {}) {
   const greeting = data.name ? `Привет, ${esc(data.name)}!` : 'Привет!';
   return `<div class="sky-page sky-today">
     <header class="sky-page__head">
-      <div class="sky-page__title"><h1 id="home-title">${greeting}</h1><span class="sky-chip sky-chip--outline">${data.grade} класс</span></div>
-      <span class="sky-meta">${skyIcon('calendar')}${esc(todayDateLabel(now))}</span>
+      <div class="sky-page__title"><h1 id="home-title">${greeting}</h1><span class="sky-grade">${data.grade} класс</span></div>
+      <span class="sky-date">${skyIcon('calendar')}${esc(todayDateLabel(now))}</span>
     </header>
-    <div class="sky-today__grid">
-      <div class="sky-today__main">${heroView(data)}${upcomingView(data)}</div>
-      <div class="sky-today__side">${reviewView(data)}${weekView(data)}${leadersShell()}</div>
-    </div>
-    <section class="sky-card sky-ask" aria-labelledby="today-ask-title">
-      <div class="sky-ask__copy"><span class="sky-tile sky-tile--review">${skyIcon('tutor')}</span><div><h2 id="today-ask-title">Спросить ИИ-репетитора</h2><p class="sky-muted">Тема или условие задачи — репетитор разберёт по шагам, с формулами.</p></div></div>
+    <div class="sky-dashboard${data.course ? ' is-filtered' : ''}">${heroView(data)}${reviewView(data)}${upcomingView(data)}${resultsView(data)}</div>
+    <section class="sky-card sky-panel sky-ask" aria-labelledby="today-ask-title">
+      <div class="sky-panel__head"><h2 id="today-ask-title">Спросить ИИ-репетитора</h2><span class="sky-meta">Тема или условие задачи — разберём по шагам</span></div>
       ${askForm}
     </section>
   </div>`;

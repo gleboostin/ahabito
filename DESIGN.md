@@ -4,7 +4,7 @@ The current look is in `dist/redesign/sky.css`, linked last in `dist/index.html`
 
 ## Direction
 
-A calm, bright study desk: soft sky-blue canvas, white cards, one blue for navigation and state, and one warm orange for the main action on a screen. Illustrations are flat line drawings in SVG (`dist/sky-art.js`). There is no 3D, no scroll hijacking and no animation library. The Ahabito wordmark stays, recoloured blue by the `#ah-wordmark-sky` and `#ah-wordmark-sky-dark` SVG filters in `index.html`.
+A calm, bright study desk: soft sky-blue canvas, white cards, one blue for navigation and state, and one warm orange for the main action on a screen. Illustrations are flat SVG drawings on grid paper (`dist/sky-art.js`). There is no 3D, no scroll hijacking and no animation library. The header logo is the blue triangle mark with the «ahabito» word (`skyLogo()` in `dist/sky-avatar.js`); the module also draws the procedural learner avatars and the top-three rank medals. Screens that still show the raster wordmark recolour it blue with the `#ah-wordmark-sky` and `#ah-wordmark-sky-dark` SVG filters in `index.html`. Icons are Lucide outlines (`dist/sky-icons.js`, ISC, `dist/assets/LICENSE-lucide.txt`).
 
 ## Tokens
 
@@ -17,7 +17,7 @@ A calm, bright study desk: soft sky-blue canvas, white cards, one blue for navig
 | Algebra / geometry | `--c-algebra` / `--c-geometry` | blue / green | lighter tints |
 | Status | `--c-success` / `--c-warning` / `--c-error` | with `-soft` grounds | |
 
-Type: Manrope throughout, with KaTeX for formulas. Radius: 8 / 10 / 18 / pill. Layout: `--page: 1232px`, `--gap: 20px`, `--header-h`. Shadows stay light (`--sh-2`, `--sh-3`) and are tinted blue.
+Type: Inter for text (14px, letter-spacing -0.016em; self-hosted in `dist/assets/fonts`, OFL, loaded by `dist/redesign/sky-fonts.css`), Manrope 800 for headings (h1 30px, card titles 21px), KaTeX for formulas. Radius: 8 / 10 / 18 / pill. Layout: `--page: 1232px` at 92% width, `--gap: 20px`, `--pad: 25px`, `--header-h: 74px` (65px below 960px, 61px below 700px). «Сегодня» is a 65/35 grid of four cards: the lesson in progress, reviews, upcoming lessons, and the week with leaders in one card. The lesson splits 50/50: the summary on soft blue, the task on white. Shadows stay light (`--sh-2`, `--sh-3`) and are tinted blue.
 
 ## Shell
 

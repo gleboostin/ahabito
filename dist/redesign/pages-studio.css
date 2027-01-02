@@ -250,7 +250,7 @@ body.is-chat .student-chat__list-toggle:hover,
 body.is-chat .chat-conversation-menu > summary:hover { color: var(--c-ink); background: var(--c-surface-2); }
 body.is-chat .student-chat__list-toggle svg { width: 20px; height: 20px; }
 body.is-chat .student-chat__identity { display: flex; flex: 1 1 auto; align-items: center; gap: var(--s-3); min-width: 0; }
-body.is-chat .student-chat__identity h1 { margin: 0; color: var(--c-ink); font: 700 var(--t-base)/1.3 var(--f-ui); }
+body.is-chat .student-chat__identity :is(h1, h2) { margin: 0; color: var(--c-ink); font: 700 var(--t-base)/1.3 var(--f-ui); }
 body.is-chat .student-chat__identity-copy { display: grid; min-width: 0; line-height: 1.3; }
 body.is-chat .student-chat__identity-copy strong { overflow: hidden; color: var(--c-ink); font-size: var(--t-base); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 body.is-chat .student-chat__identity-copy small { overflow: hidden; margin-top: 2px; color: var(--c-muted); font-size: var(--t-xs); text-overflow: ellipsis; white-space: nowrap; }
@@ -370,7 +370,7 @@ body.is-chat .student-chat .social-empty { margin: auto; border: 0; border-radiu
   body.is-chat .chat-top-notice { margin-inline: 2px; }
   body.is-chat .student-chat__topbar .student-chat__list-toggle,
   body.is-chat .student-chat__topbar .chat-conversation-menu > summary { width: 38px; height: 38px; }
-  body.is-chat .student-chat__identity h1,
+  body.is-chat .student-chat__identity :is(h1, h2),
   body.is-chat .student-chat__identity-copy strong { font-size: var(--t-sm); }
   body.is-chat .student-chat__identity-copy small { font-size: 11px; }
   body.is-chat .student-chat__top-actions { gap: 0; }

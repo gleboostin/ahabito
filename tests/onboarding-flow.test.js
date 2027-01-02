@@ -1615,7 +1615,7 @@ test('Lessons opens a collapsible chat; real progress keeps the registered grade
   assert.equal(location.hash,'#today');
   // «Сегодня» offers lessons of the registered class, never of a browsed one.
   assert.doesNotMatch(app.main(),/data-action="choose-subject"/);
-  assert.match(app.main(),/<span class="sky-chip sky-chip--outline">8 класс<\/span>/);
+  assert.match(app.main(),/<span class="sky-grade">8 класс<\/span>/);
   assert.match(app.main(),/data-lesson="[a-z]+-8-/);
   assert.doesNotMatch(app.main(),/data-lesson="[a-z]+-11-/);
   assert.match(app.main(),/id="home-search-form"/);

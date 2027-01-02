@@ -1247,6 +1247,9 @@ document.addEventListener('change', event => {
     state.grade=Number(event.target.value);
     save();
     renderRoute(route,false);
+  } else if (event.target.matches?.('[data-courses-grade]')) {
+    const grade = Number(event.target.value);
+    if (grade) location.hash = `courses/${grade}`;
   } else if (event.target.id === 'library-grade') {
     filters.grade=event.target.value;
     updateResults();
