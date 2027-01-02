@@ -23,7 +23,7 @@ const pages = [
   ['theory', 'theory/algebra-8-rational-expressions', '.theory-reader'],
   ['exam-stub', 'exam/nct', '.exam-space'],
 ];
-const widths = [['desktop', 1440, 900], ['tablet', 820, 1100], ['phone', 390, 844], ['small-phone', 320, 640]];
+const widths = [['desktop', 1440, 900], ['tablet', 820, 1100], ['phone', 390, 844], ['phone-375', 375, 812], ['small-phone', 320, 640]];
 const themes = ['light', 'dark'];
 
 for (const theme of themes) {

@@ -63,6 +63,32 @@ async function api(page, method, path, data) {
 }
 const userId = async page => (await (await page.request.get('/api/auth/session')).json()).user.id;
 
+test('a student receives a warning and can report a message', async ({ browser }) => {
+  const contexts = [await browser.newContext(), await browser.newContext()];
+  try {
+    const [sender, receiver] = await Promise.all(contexts.map(context => context.newPage()));
+    const [senderName, receiverName] = [unique('warning'), unique('report')];
+    await registerLearner(sender, senderName);
+    await registerLearner(receiver, receiverName);
+    await discoverable(sender);
+    await discoverable(receiver);
+    await openThread(sender, receiverName);
+    await sender.locator('#student-chat-message').fill('Код из смс 123456');
+    await sender.getByRole('button', { name: 'Отправить сообщение' }).click();
+    await expect(sender.locator('.chat-send-warning')).toBeVisible();
+    await sender.getByRole('button', { name: 'Всё равно отправить' }).click();
+    await expect(sender.locator('.student-chat__bubble')).toHaveText('Код из смс 123456');
+    await openThread(receiver, senderName);
+    await receiver.locator('[data-chat-action="report-message"]').click();
+    const dialog = receiver.locator('dialog.report-dialog');
+    await dialog.locator('input[value="personal_data"]').check();
+    await dialog.getByRole('button', { name: 'Отправить жалобу' }).click();
+    await expect(dialog).toContainText('Жалоба отправлена');
+  } finally {
+    await Promise.all(contexts.map(context => context.close()));
+  }
+});
+
 test('two learners talk live: search, no duplicates, incoming without reload, unread, phone screen', async ({ browser }) => {
   test.setTimeout(90_000);
   const errors = [];
