@@ -140,9 +140,28 @@ export function teacherRequestsView(state) {
   </section>`;
 }
 
+const REPORT_REASON_LABELS = { scam:'Мошенничество', personal_data:'Просит личные данные', harassment:'Оскорбления или травля',
+  inappropriate:'Неприемлемый контент', spam:'Спам', other:'Другое' };
+/** Learners' reports with the saved conversation. Hidden until the queue loads. */
+export function reportsView(state) {
+  const reports = state.reports;
+  if (!Array.isArray(reports)) return '';
+  const busy = state.reportBusy ? 'disabled' : '';
+  const who = person => `${esc(person.displayName || person.username || 'удалён')}${person.username ? ` <span>@${esc(person.username)}</span>` : ''}`;
+  return `<section class="admin-panel admin-reports" aria-labelledby="admin-reports-title"><div class="admin-panel-heading"><div><h2 id="admin-reports-title">Жалобы учеников</h2><p>${reports.length ? 'Проверь переписку и реши, нужно ли заблокировать аккаунт.' : 'Открытых жалоб нет.'}</p></div>${reports.length ? `<span class="admin-result-count">Открыто: ${number(reports.length)}</span>` : ''}</div>
+    ${reports.length ? `<ul class="admin-report-list">${reports.map(report => `<li class="admin-report" data-report-id="${Number(report.id)}">
+      <div class="admin-report__head"><strong>${esc(REPORT_REASON_LABELS[report.reason] || report.reason)}</strong><span>${esc(date(report.createdAt))} · ${report.source === 'chat' ? 'из чата' : 'из карточки'}</span></div>
+      <p class="admin-report__people">От: ${who(report.reporter)} → На: ${who(report.target)}${report.target.status === 'blocked' ? ' · <b>уже заблокирован</b>' : ''}${report.target.openReports > 1 ? ` · жалоб на него: ${number(report.target.openReports)}` : ''}</p>
+      ${report.details ? `<p class="admin-report__details">${esc(report.details)}</p>` : ''}
+      <details class="admin-report__context"><summary>Переписка (${number(report.context.length)})</summary>${report.context.length ? `<ol>${report.context.map(item => `<li class="${item.from === 'target' ? 'is-target' : ''}${item.id === report.messageId ? ' is-reported' : ''}"><span>${item.from === 'target' ? esc(report.target.username || 'нарушитель') : esc(report.reporter.username || 'автор жалобы')} · ${esc(date(item.createdAt))}${item.deleted ? ' · удалено' : item.edited ? ' · изменено' : ''}</span><p>${esc(item.text)}${item.attachment ? ` <em>[файл: ${esc(item.attachment.name)}]</em>` : ''}</p></li>`).join('')}</ol>` : '<p>Переписки нет: жалоба из карточки.</p>'}</details>
+      <div class="admin-actions">${report.target.status !== 'blocked' ? button('report-block', 'Заблокировать нарушителя', `data-admin-report="${Number(report.id)}" ${busy}`, 'admin-button--danger') : ''}${button('report-resolve', 'Решено', `data-admin-report="${Number(report.id)}" ${busy}`, 'admin-button--primary')}${button('report-dismiss', 'Отклонить', `data-admin-report="${Number(report.id)}" ${busy}`)}</div>
+    </li>`).join('')}</ul>` : ''}
+  </section>`;
+}
+
 export function adminView(state) {
   if (state.access !== 'granted') return adminAccessView(state.access, state.error);
-  return `<section class="admin-page" aria-labelledby="admin-title"><header class="admin-heading"><div><span class="admin-eyebrow">Ahabito · управление</span><h1 id="admin-title">Панель администратора</h1><p>Аккаунты, учебный прогресс${state.enableLessonEditor ? ' и объяснения' : ''}.</p></div>${button('back', 'В аккаунт')}</header>${overviewView(state)}${teacherRequestsView(state)}
+  return `<section class="admin-page" aria-labelledby="admin-title"><header class="admin-heading"><div><span class="admin-eyebrow">Ahabito · управление</span><h1 id="admin-title">Панель администратора</h1><p>Аккаунты, учебный прогресс${state.enableLessonEditor ? ' и объяснения' : ''}.</p></div>${button('back', 'В аккаунт')}</header>${overviewView(state)}${reportsView(state)}${teacherRequestsView(state)}
     <nav class="admin-tabs" aria-label="Разделы управления">${button('tab-users', 'Аккаунты', `aria-current="${state.tab === 'users' ? 'page' : 'false'}"`)}${state.enableLessonEditor ? button('tab-lessons', 'Объяснения', `aria-current="${state.tab === 'lessons' ? 'page' : 'false'}"`) : ''}${button('tab-audit','История',`aria-current="${state.tab === 'audit' ? 'page' : 'false'}"`)}</nav>
     ${state.discardChanges ? `<div id="admin-discard-confirm" class="admin-confirm" role="alert"><h3>Есть несохранённые изменения</h3><p>Продолжить без сохранения введённых данных?</p><div class="admin-actions">${button('discard-changes','Выйти без сохранения')}${button('keep-changes','Продолжить редактирование','','admin-button--primary')}</div></div>` : ''}
     ${state.error ? `<p class="admin-message admin-message--error" role="alert">${esc(state.error)}</p>` : ''}${state.notice ? `<p class="admin-message" role="status">${esc(state.notice)}</p>` : ''}${state.tab === 'lessons' ? lessonsView(state) : state.tab === 'audit' ? auditView(state) : usersView(state)}

@@ -2,6 +2,7 @@
 // achievements. Opened from the chat header and the rating, in a modal dialog
 // that closes by its cross, a click outside or Escape, and gives focus back.
 import { strengthLabel } from './achievements.js';
+import { openReportDialog } from './report-dialog.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const initials = value => Array.from(String(value || '?').trim()).slice(0, 2).join('').toUpperCase();
@@ -27,14 +28,14 @@ export function studentCardMarkup(card, { self = false } = {}) {
       <h3 id="student-card-achievements">Достижения${earned.length ? ` · ${earned.length}` : ''}</h3>
       ${earned.length ? `<ul class="student-card__badges">${earned.map(item => `<li data-achievement="${esc(item.id)}"><span aria-hidden="true">✓</span><span><strong>${esc(item.name)}</strong><small>${esc(item.detail)}</small></span></li>`).join('')}</ul>` : '<p class="student-card__empty">Достижений пока нет.</p>'}
     </section>
-    ${!self && card.canMessage ? '<button type="button" class="button button-primary student-card__message" data-student-card-message>Написать сообщение</button>' : ''}`;
+    ${!self ? `<div class="student-card__actions">${card.canMessage ? '<button type="button" class="button button-primary student-card__message" data-student-card-message>Написать сообщение</button>' : ''}<button type="button" class="button student-card__report" data-student-card-report>Пожаловаться</button></div>` : ''}`;
 }
 
 /**
  * Opens the card for `id`. `onMessage(id)` runs for «Написать сообщение».
  * Returns a close function; the dialog removes itself when closed.
  */
-export function openStudentCard({ api, id, self = false, onMessage = () => {}, opener = null, doc = globalThis.document }) {
+export function openStudentCard({ api, id, self = false, onMessage = () => {}, onReported = () => {}, opener = null, doc = globalThis.document }) {
   if (!doc?.createElement || typeof api !== 'function' || typeof id !== 'string' || !id) return () => {};
   doc.querySelector('dialog.student-card')?.close();
   const returnTo = opener || doc.activeElement;
@@ -51,7 +52,12 @@ export function openStudentCard({ api, id, self = false, onMessage = () => {}, o
   dialog.addEventListener('click', event => {
     // The dialog itself is only hit outside the panel, on the backdrop.
     if (event.target === dialog || event.target.closest?.('[data-student-card-close]')) { close(); return; }
-    if (event.target.closest?.('[data-student-card-message]')) { close(); onMessage(id); }
+    if (event.target.closest?.('[data-student-card-message]')) { close(); onMessage(id); return; }
+    if (event.target.closest?.('[data-student-card-report]')) {
+      const name = dialog.querySelector('#student-card-title')?.textContent || '';
+      close();
+      openReportDialog({ api, targetId: id, name, source: 'profile', opener: returnTo, doc, onDone: onReported });
+    }
   });
   doc.body.append(dialog);
   dialog.showModal?.();

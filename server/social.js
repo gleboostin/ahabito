@@ -4,15 +4,49 @@ import { randomToken } from './crypto.js';
 import { SECURITY_HEADERS } from './security-headers.js';
 import { drainChatAttachmentCleanup, queueChatAttachmentCleanup } from './chat-files.js';
 import { SUMMARY_VERSION } from './progress-summary.js';
+import { inspectMessage, warningMessage } from './message-safety.js';
 
 const fail = (status, code, message = code) => { throw new HttpError(status, code, message); };
 const validId = value => typeof value === 'string' && value.length >= 8 && value.length <= 150 && /^[A-Za-z0-9_-]+$/.test(value);
 const activeSessionSql = `EXISTS(SELECT 1 FROM sessions s JOIN users u ON u.id=s.user_id
   WHERE s.token_hash=? AND s.user_id=? AND s.expires_at>? AND u.status='active')`;
+export const CHAT_PRIVACY = ['classmates', 'everyone', 'nobody'];
+/** Whether two accounts share a class: both active members, or one is the
+ * approved teacher of a class the other is an active member of. */
+export const relatedSql = (a, b) => `(EXISTS(SELECT 1 FROM classroom_members x JOIN classroom_members y ON y.classroom_id=x.classroom_id
+    WHERE x.user_id=${a} AND y.user_id=${b} AND x.status='active' AND y.status='active')
+  OR EXISTS(SELECT 1 FROM classrooms c JOIN classroom_members m ON m.classroom_id=c.id AND m.status='active'
+    JOIN classroom_teachers t ON t.user_id=c.teacher_id
+    WHERE (c.teacher_id=${a} AND m.user_id=${b}) OR (c.teacher_id=${b} AND m.user_id=${a})))`;
+/** Whether `recipient` (a users alias) accepts messages from `sender` (a users alias). */
+export const acceptsSql = (recipient, sender) => `(CASE ${recipient}.chat_privacy WHEN 'everyone' THEN 1
+  WHEN 'classmates' THEN ${relatedSql(`${recipient}.id`, `${sender}.id`)} ELSE 0 END)`;
+const listedSql = (person, viewer) => `(${person}.chat_privacy='everyone' OR (${person}.chat_privacy='classmates' AND ${relatedSql(`${person}.id`, `${viewer}.id`)}))`;
+/** A message checked before storing: refused outright, or held until the sender confirms. */
+function screenMessage(text, confirmed) {
+  if (!text) return;
+  const { blocked, warnings } = inspectMessage(text);
+  if (blocked) throw Object.assign(new HttpError(422, 'chat_message_blocked', blocked.message), { details: { reason: blocked.code } });
+  if (warnings.length && confirmed !== true) throw Object.assign(new HttpError(422, 'chat_message_warning', warningMessage(warnings)), { details: { warnings } });
+}
+/** Anti-flood for a message to `peer`: few new conversations a day, no copy-paste mailing. */
+async function floodGuard(env, db, user, peer, text, now) {
+  if (text.length >= 12) {
+    const copies = await db.prepare(`SELECT COUNT(DISTINCT recipient_id) AS recipients FROM chat_messages
+      WHERE sender_id=? AND recipient_id<>? AND body=? AND created_at>? AND deleted_at IS NULL`)
+      .bind(user.id, peer.id, text, now - 86_400_000).first();
+    if (Number(copies?.recipients) >= 3) fail(429, 'chat_broadcast_blocked', 'Одинаковое сообщение нельзя рассылать многим ученикам. Напиши каждому своими словами.');
+  }
+  if (!peer.has_thread) {
+    await rateLimit(env, `chat-new-peer-hour:${user.id}`, 5, 3_600_000, now);
+    await rateLimit(env, `chat-new-peer-day:${user.id}`, 10, 86_400_000, now);
+  }
+}
 
 async function verifyPeer(db, user, peerId, now, { forSending = false } = {}) {
   if (!validId(peerId) || peerId === user.id) fail(404, 'chat_user_not_found', 'Ученик не найден.');
   const row = await db.prepare(`SELECT peer.id, peer.username, peer.chat_discoverable,peer.last_seen_at,
+      ${acceptsSql('peer','me')} AS accepts, ${listedSql('peer','me')} AS listed,
       COALESCE((SELECT p.pinned FROM chat_preferences p WHERE p.user_id=me.id AND p.peer_id=peer.id),0) AS pinned,
       COALESCE((SELECT p.archived FROM chat_preferences p WHERE p.user_id=me.id AND p.peer_id=peer.id),0) AS archived,
       COALESCE((SELECT p.muted FROM chat_preferences p WHERE p.user_id=me.id AND p.peer_id=peer.id),0) AS muted,
@@ -25,7 +59,7 @@ async function verifyPeer(db, user, peerId, now, { forSending = false } = {}) {
       AND peer.role='student' AND peer.status='active'
       AND ${activeSessionSql}`)
     .bind(user.id, user.id, user.id, user.id, peerId, user.id, user.token_hash || '', user.id, now).first();
-  if (!row || row.blocked || (!row.chat_discoverable && !row.has_thread) || (forSending && !row.chat_discoverable)) {
+  if (!row || row.blocked || (!row.listed && !row.has_thread) || (forSending && !row.accepts)) {
     fail(404, 'chat_user_not_found', 'Этот ученик сейчас недоступен для переписки.');
   }
   return row;
@@ -106,7 +140,8 @@ async function parseAttachmentForm(request,timeoutMs){
   try{form=await new Request(request.url,{method:'POST',headers:request.headers,body:bytes}).formData();}
   catch{fail(400,'invalid_chat_file','Не удалось прочитать файл. Попробуй прикрепить его ещё раз.');}
   const entries=[...form.entries()];
-  if(entries.some(([key])=>!['recipientId','text','replyToId','file'].includes(key))||entries.length!==4)fail(400,'invalid_chat_file','Не удалось прочитать сообщение и файл.');
+  const confirmField=form.getAll('confirmed');
+  if(entries.some(([key])=>!['recipientId','text','replyToId','file','confirmed'].includes(key))||entries.length!==4+confirmField.length||confirmField.length>1)fail(400,'invalid_chat_file','Не удалось прочитать сообщение и файл.');
   const single=key=>{const values=form.getAll(key);if(values.length!==1)return null;return values[0];};
   const recipientId=single('recipientId'),text=single('text'),replyRaw=single('replyToId'),file=single('file');
   if(typeof recipientId!=='string'||typeof text!=='string'||typeof replyRaw!=='string'||!file||typeof file.arrayBuffer!=='function')fail(400,'invalid_chat_file','Заполни сообщение и выбери файл.');
@@ -117,7 +152,7 @@ async function parseAttachmentForm(request,timeoutMs){
   if(message.length>2000||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(message))fail(400,'invalid_chat_message','Сообщение должно содержать до 2000 символов.');
   const replyToId=replyRaw===''?null:Number(replyRaw);
   if(replyToId!==null&&(!Number.isSafeInteger(replyToId)||replyToId<1))fail(400,'invalid_reply','Не удалось открыть исходное сообщение.');
-  return {recipientId,text:message,replyToId,file:{name,content,mediaType}};
+  return {recipientId,text:message,replyToId,file:{name,content,mediaType},confirmed:confirmField[0]==='true'};
 }
 
 async function contacts(request, env, { user, now, url }) {
@@ -127,7 +162,7 @@ async function contacts(request, env, { user, now, url }) {
   if(query.length>60)fail(400,'invalid_search','Сократи поисковый запрос.');
   const archived=url.searchParams.get('archived')==='true';
   const pattern=query?`%${query.replaceAll('!','!!').replaceAll('%','!%').replaceAll('_','!_')}%`:'';
-  const result = await db.prepare(`SELECT u.id,u.username,u.chat_discoverable,u.last_seen_at,
+  const result = await db.prepare(`SELECT u.id,u.username,u.chat_discoverable,u.last_seen_at,${acceptsSql('u','me')} AS accepts,
       (SELECT m.body FROM chat_messages m WHERE
         (m.sender_id=? AND m.recipient_id=u.id) OR (m.sender_id=u.id AND m.recipient_id=?)
         ORDER BY m.id DESC LIMIT 1) AS last_message,
@@ -139,9 +174,9 @@ async function contacts(request, env, { user, now, url }) {
         ORDER BY m.id DESC LIMIT 1) AS last_sender_id,
       (SELECT COUNT(*) FROM chat_messages m WHERE m.sender_id=u.id AND m.recipient_id=? AND m.read_at IS NULL AND m.deleted_at IS NULL) AS unread_count,
       COALESCE(p.pinned,0) AS pinned,COALESCE(p.archived,0) AS archived,COALESCE(p.muted,0) AS muted
-    FROM users u LEFT JOIN chat_preferences p ON p.user_id=? AND p.peer_id=u.id
+    FROM users u JOIN users me ON me.id=? LEFT JOIN chat_preferences p ON p.user_id=? AND p.peer_id=u.id
     WHERE u.role='student' AND u.status='active' AND u.username IS NOT NULL AND u.id<>?
-      AND (u.chat_discoverable=1 OR EXISTS(SELECT 1 FROM chat_messages m WHERE
+      AND (${listedSql('u','me')} OR EXISTS(SELECT 1 FROM chat_messages m WHERE
         (m.sender_id=? AND m.recipient_id=u.id) OR (m.sender_id=u.id AND m.recipient_id=?)))
       AND NOT EXISTS(SELECT 1 FROM chat_blocks b WHERE
         (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?))
@@ -150,16 +185,16 @@ async function contacts(request, env, { user, now, url }) {
       AND (?='' OR u.username LIKE ? ESCAPE '!')
     ORDER BY COALESCE(p.pinned,0) DESC,CASE WHEN last_message_at IS NULL THEN 1 ELSE 0 END,
       last_message_at DESC,u.last_seen_at DESC,u.username COLLATE NOCASE ASC LIMIT 100`)
-    .bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,
+    .bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,
       user.id,user.id,archived?1:0,archived?1:0,user.id,user.id,query,pattern).all();
   const blocked = await db.prepare(`SELECT u.id,u.username,b.created_at
     FROM chat_blocks b JOIN users u ON u.id=b.blocked_id
     WHERE b.blocker_id=? AND u.status='active' AND u.username IS NOT NULL
     ORDER BY b.created_at DESC LIMIT 100`).bind(user.id).all();
-  const identity = await db.prepare(`SELECT chat_discoverable FROM users WHERE id=? AND status='active' AND ${activeSessionSql}`)
+  const identity = await db.prepare(`SELECT chat_discoverable,chat_privacy FROM users WHERE id=? AND status='active' AND ${activeSessionSql}`)
     .bind(user.id,user.token_hash || '',user.id,now).first();
-  return json({ discoverable: !!identity?.chat_discoverable,
-    contacts: result.results.map(row => ({ id:row.id, username:row.username, canMessage:!!row.chat_discoverable,
+  return json({ discoverable: !!identity?.chat_discoverable, privacy: identity?.chat_privacy || 'classmates',
+    contacts: result.results.map(row => ({ id:row.id, username:row.username, canMessage:!!row.accepts,
       lastMessage:typeof row.last_message==='string' ? row.last_message : '',
       lastMessageAt:Number.isSafeInteger(row.last_message_at) ? row.last_message_at : null,
       lastMessageMine:row.last_sender_id===user.id,unread:Number(row.unread_count)||0,
@@ -169,13 +204,15 @@ async function contacts(request, env, { user, now, url }) {
 }
 
 async function updateSettings(env, { user, body, now }) {
-  if (typeof body.discoverable !== 'boolean') fail(400, 'invalid_chat_setting', 'Выбери, можно ли другим ученикам находить тебя.');
+  // `discoverable` is the older on/off switch: on means everyone, off means classmates.
+  const privacy = body.privacy !== undefined ? body.privacy : typeof body.discoverable === 'boolean' ? (body.discoverable ? 'everyone' : 'classmates') : null;
+  if (!CHAT_PRIVACY.includes(privacy)) fail(400, 'invalid_chat_setting', 'Выбери, кто может писать тебе.');
   await rateLimit(env, `chat-settings:${user.id}`, 20, 60_000, now);
-  const row = await env.ACCOUNTS_DB.prepare(`UPDATE users SET chat_discoverable=? WHERE id=? AND role='student' AND status='active'
-    AND ${activeSessionSql} RETURNING chat_discoverable`)
-    .bind(body.discoverable?1:0,user.id,user.token_hash || '',user.id,now).first();
+  const row = await env.ACCOUNTS_DB.prepare(`UPDATE users SET chat_privacy=?,chat_discoverable=? WHERE id=? AND role='student' AND status='active'
+    AND ${activeSessionSql} RETURNING chat_discoverable,chat_privacy`)
+    .bind(privacy,privacy==='everyone'?1:0,user.id,user.token_hash || '',user.id,now).first();
   if (!row) fail(401, 'authentication_required', 'Войди в аккаунт, чтобы изменить настройки чата.');
-  return json({discoverable:!!row.chat_discoverable});
+  return json({discoverable:!!row.chat_discoverable,privacy:row.chat_privacy});
 }
 
 async function thread(request, env, { user, body, now, url }) {
@@ -229,7 +266,7 @@ async function thread(request, env, { user, body, now, url }) {
       .bind(peer.id,user.id,now-10_000).first();
     const statuses=await db.prepare(`SELECT id,delivered_at,read_at FROM chat_messages WHERE sender_id=? AND recipient_id=?
       ORDER BY id DESC LIMIT 50`).bind(user.id,peer.id).all();
-    return json({peer:{id:peer.id,username:peer.username,canMessage:!!peer.chat_discoverable,
+    return json({peer:{id:peer.id,username:peer.username,canMessage:!!peer.accepts,
       online:Number(peer.last_seen_at)>now-360_000,typing:!!typing,pinned:!!peer.pinned,archived:!!peer.archived,muted:!!peer.muted},
       messages:rows.results.map(row=>messageDto(row,user.id,reactionMap.get(Number(row.id))||[])),
       messageStatuses:statuses.results.map(row=>({id:Number(row.id),status:row.read_at?'read':row.delivered_at?'delivered':'sent'})),
@@ -243,6 +280,7 @@ async function thread(request, env, { user, body, now, url }) {
   const clientId=body.clientId===undefined||body.clientId===null?null:body.clientId;
   if(clientId!==null&&(typeof clientId!=='string'||!/^[A-Za-z0-9_-]{8,64}$/.test(clientId)))fail(400,'invalid_chat_message','Обнови страницу и отправь сообщение ещё раз.');
   const peer=await verifyPeer(db,user,peerId,now,{forSending:true});
+  screenMessage(text,body.confirmed);
   // The same send repeated (a double tap, a retried request, a second tab)
   // returns the stored message and does not count against the limits again.
   const stored=async()=>clientId===null?null:db.prepare(`SELECT id,sender_id,recipient_id,body,created_at,delivered_at,read_at,edited_at,deleted_at,reply_to_id
@@ -261,14 +299,15 @@ async function thread(request, env, { user, body, now, url }) {
   }
   await rateLimit(env, `chat-send-minute:${user.id}`, 30, 60_000, now);
   await rateLimit(env, `chat-send-day:${user.id}`, 300, 86_400_000, now);
+  await floodGuard(env, db, user, peer, text, now);
   let row;
   try{row=await db.prepare(`INSERT INTO chat_messages(sender_id,recipient_id,body,created_at,reply_to_id,client_id)
     SELECT ?,?,?,?,?,? WHERE ${activeSessionSql}
-      AND EXISTS(SELECT 1 FROM users peer WHERE peer.id=? AND peer.role='student' AND peer.status='active' AND peer.chat_discoverable=1)
+      AND EXISTS(SELECT 1 FROM users peer JOIN users me ON me.id=? WHERE peer.id=? AND peer.role='student' AND peer.status='active' AND ${acceptsSql('peer','me')})
       AND NOT EXISTS(SELECT 1 FROM chat_blocks b WHERE
         (b.blocker_id=? AND b.blocked_id=?) OR (b.blocker_id=? AND b.blocked_id=?))
     RETURNING id,sender_id,recipient_id,body,created_at,delivered_at,read_at,edited_at,deleted_at,reply_to_id`)
-    .bind(user.id,peer.id,text,now,replyToId,clientId,user.token_hash||'',user.id,now,peer.id,user.id,peer.id,peer.id,user.id).first();}
+    .bind(user.id,peer.id,text,now,replyToId,clientId,user.token_hash||'',user.id,now,user.id,peer.id,user.id,peer.id,peer.id,user.id).first();}
   catch(error){
     // Two identical requests at once: the second loses the unique index race.
     const raced=/UNIQUE/i.test(String(error?.message))?await stored():null;
@@ -283,8 +322,9 @@ async function sendAttachment(request,env,{user,now,bodyTimeoutMs}){
   if(!env.CHAT_FILES||typeof env.CHAT_FILES.put!=='function')fail(503,'chat_files_unavailable','Отправка файлов пока недоступна.');
   await rateLimit(env,`chat-file-hour:${user.id}`,10,60*60_000,now);
   await rateLimit(env,`chat-file-day:${user.id}`,30,86_400_000,now);
-  const {recipientId,text,replyToId,file}=await parseAttachmentForm(request,bodyTimeoutMs);
+  const {recipientId,text,replyToId,file,confirmed}=await parseAttachmentForm(request,bodyTimeoutMs);
   const db=env.ACCOUNTS_DB,peer=await verifyPeer(db,user,recipientId,now,{forSending:true});
+  screenMessage(text,confirmed);
   if(replyToId!==null){
     const reply=await db.prepare(`SELECT id FROM chat_messages WHERE id=? AND
       ((sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?))`).bind(replyToId,user.id,peer.id,peer.id,user.id).first();
@@ -292,6 +332,7 @@ async function sendAttachment(request,env,{user,now,bodyTimeoutMs}){
   }
   await rateLimit(env,`chat-send-minute:${user.id}`,30,60_000,now);
   await rateLimit(env,`chat-send-day:${user.id}`,300,86_400_000,now);
+  await floodGuard(env,db,user,peer,text,now);
   await drainChatAttachmentCleanup(db,env.CHAT_FILES);
   const attachmentId=randomToken(18),objectKey=`chat/${randomToken(24)}`;
   await env.CHAT_FILES.put(objectKey,file.content,{httpMetadata:{contentType:'application/octet-stream',cacheControl:'private, no-store'}});
@@ -300,11 +341,11 @@ async function sendAttachment(request,env,{user,now,bodyTimeoutMs}){
     results=await db.batch([
       db.prepare(`INSERT INTO chat_messages(sender_id,recipient_id,body,created_at,reply_to_id,attachment_id)
         SELECT ?,?,?,?,?,? WHERE ${activeSessionSql}
-          AND EXISTS(SELECT 1 FROM users peer WHERE peer.id=? AND peer.role='student' AND peer.status='active' AND peer.chat_discoverable=1)
+          AND EXISTS(SELECT 1 FROM users peer JOIN users me ON me.id=? WHERE peer.id=? AND peer.role='student' AND peer.status='active' AND ${acceptsSql('peer','me')})
           AND NOT EXISTS(SELECT 1 FROM chat_blocks b WHERE
             (b.blocker_id=? AND b.blocked_id=?) OR (b.blocker_id=? AND b.blocked_id=?))
         RETURNING id,sender_id,recipient_id,body,created_at,delivered_at,read_at,edited_at,deleted_at,reply_to_id,attachment_id`)
-        .bind(user.id,peer.id,text||'Вложение',now,replyToId,attachmentId,user.token_hash||'',user.id,now,peer.id,user.id,peer.id,peer.id,user.id),
+        .bind(user.id,peer.id,text||'Вложение',now,replyToId,attachmentId,user.token_hash||'',user.id,now,user.id,peer.id,user.id,peer.id,peer.id,user.id),
       db.prepare(`INSERT INTO chat_attachments(id,message_id,owner_id,recipient_id,object_key,file_name,media_type,size_bytes,created_at)
         SELECT ?,m.id,?,?,?,?,?,?,? FROM chat_messages m
         WHERE m.attachment_id=? AND m.sender_id=? AND m.recipient_id=?`)
@@ -340,7 +381,8 @@ async function getAttachment(request,env,{user,now,url}){
     ...SECURITY_HEADERS,'Content-Type':row.media_type,'Content-Length':String(row.size_bytes),
     'Content-Disposition':contentDisposition(row.file_name,inline?'inline':'attachment'),
     'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin',
-    'Content-Security-Policy':"default-src 'none'; img-src 'self'; frame-ancestors 'none'",
+    // sandbox: a PDF or image opened directly never runs script with the site's origin.
+    'Content-Security-Policy':"default-src 'none'; img-src 'self'; frame-ancestors 'none'; sandbox",
   }});
 }
 
@@ -367,10 +409,15 @@ async function messageMutation(request,env,{user,body,now,url}){
   if(current.sender_id!==user.id)fail(403,'chat_message_owner_required','Можно изменить только своё сообщение.');
   const text=typeof body.text==='string'?body.text.trim():'';
   if(!text||text.length>2000||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(text))fail(400,'invalid_chat_message','Сообщение должно содержать до 2000 символов.');
+  screenMessage(text,body.confirmed);
+  const peer=await verifyPeer(db,user,peerId,now,{forSending:true});
+  await floodGuard(env,db,user,peer,text,now);
   const row=await db.prepare(`UPDATE chat_messages SET body=?,edited_at=?
     WHERE id=? AND sender_id=? AND deleted_at IS NULL AND ${activeSessionSql}
+      AND EXISTS(SELECT 1 FROM users peer JOIN users me ON me.id=? WHERE peer.id=chat_messages.recipient_id
+        AND peer.status='active' AND ${acceptsSql('peer','me')})
     RETURNING id,sender_id,recipient_id,body,created_at,delivered_at,read_at,edited_at,deleted_at,reply_to_id`)
-    .bind(text,now,id,user.id,user.token_hash||'',user.id,now).first();
+    .bind(text,now,id,user.id,user.token_hash||'',user.id,now,user.id).first();
   if(!row)fail(404,'chat_message_not_found','Сообщение уже удалено.');
   return json({message:messageDto(row,user.id)});
 }

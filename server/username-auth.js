@@ -1,7 +1,7 @@
 import { HttpError, json } from './http.js';
 import { normalizeUsername, formatUsername } from '../dist/username.js';
 import { randomToken, passwordHash, verifyPassword } from './crypto.js';
-import { authLimit, rateLimit, clientIp, loginThrottle, requirePasswordAuth, signIn, validatePassword } from './auth.js';
+import { authLimit, rateLimit, clientIp, dailyAddressLimit, loginThrottle, requirePasswordAuth, signIn, validatePassword } from './auth.js';
 import { initialLearnerState, mergeGuestProgress } from '../dist/account-fields.js';
 import { MESSAGES, loginErrors, usernameErrors, newPasswordErrors, studentProfileErrors, teacherProfileErrors, firstErrorField,
   cleanDisplayName, cleanSchool } from '../dist/auth-validation.js';
@@ -31,6 +31,7 @@ function rejectFields(errors, accountType) {
 export async function usernameAvailable(request, env, { url, now }) {
   requirePasswordAuth(env);
   await rateLimit(env, `username-available:ip:${clientIp(request)}`, 60, 60 * 1000, now);
+  await dailyAddressLimit(request, env, 'username-available', 600, now);
   const raw = url.searchParams.get('username') ?? '';
   const errors = usernameErrors(raw);
   if (errors.username) return json({ available: false, error: 'invalid_username', message: errors.username });
@@ -64,6 +65,8 @@ async function register(request, env, { body, session, now, clock, fetchImpl }) 
   const guest = !teacher && body.importGuest != null ? body.importGuest : null;
   if (guest !== null && (typeof guest !== 'object' || Array.isArray(guest))) throw new HttpError(400, 'invalid_progress', 'Не удалось перенести занятия. Обнови страницу и попробуй снова.');
   await authLimit(request, env, 'username-register', username, now, 5);
+  // Many accounts from one address is how blocked users come back.
+  await dailyAddressLimit(request, env, 'username-register', 20, now);
   const db = env.ACCOUNTS_DB;
   await usernameConflict(db, username);
   const displayName = teacher && body.displayName !== undefined ? cleanDisplayName(body.displayName) : formatUsername(body.username);

@@ -277,6 +277,15 @@ ${inviteLesson ? 'Можно предложить открыть приложе�
 ${JSON.stringify(materials)}`;
 }
 
+const squash = value => String(value).toLocaleLowerCase('ru').replace(/[\s«»"'`*_]+/gu, ' ').trim();
+/** Whether a reply quotes the tutor's own instructions, as a prompt-injection
+ * attack asks it to. Only the rules count, not the reference materials. */
+export function leaksInstructions(reply, instructions) {
+  const rules = String(instructions).split('СПРАВОЧНЫЕ МАТЕРИАЛЫ')[0];
+  const text = squash(reply);
+  return rules.split(/(?<=[.!?:])\s+|\n+/u).map(squash).some(sentence => sentence.length >= 48 && text.includes(sentence));
+}
+
 /** Turns stray TeX outside formula delimiters into readable plain text. */
 function plainMathText(value, trim = true) {
   let text = String(value ?? '')
@@ -522,9 +531,10 @@ export async function tutorMessage(request, env, {body, user, clock = Date.now, 
   await assertSession(env.ACCOUNTS_DB, user, clock());
   if (request.signal.aborted) throw new HttpError(408, 'request_timeout');
   const model = env.AI_MODEL || env.TUTOR_MODEL || TUTOR_MODEL;
+  const instructions = systemPrompt(grade, materials, {intent, inviteLesson, repeatedConfusion, subject:input.subject});
   let result;
   try {
-    result = await runModel(env.AI, [{ role: 'system', content: systemPrompt(grade, materials, {intent, inviteLesson, repeatedConfusion, subject:input.subject}) }, ...inferenceHistory(input.history), { role: 'user', content: input.message }], request.signal, tutorTimeoutMs, model);
+    result = await runModel(env.AI, [{ role: 'system', content: instructions }, ...inferenceHistory(input.history), { role: 'user', content: input.message }], request.signal, tutorTimeoutMs, model);
   } catch (error) {
     if (!['tutor_timeout','tutor_busy'].includes(error?.code) || !materials.length) throw error;
     // The model may have failed while the session was revoked. Never return
@@ -544,7 +554,7 @@ export async function tutorMessage(request, env, {body, user, clock = Date.now, 
   // Only plain model text crosses this boundary; navigation/action IDs below
   // are selected from the trusted curriculum, never from the model response.
   const message = tutorTerminology(tutorMathText(result.response.replace(/<think>[\s\S]*?<\/think>/gi, '').trim()), selected[0]?.id);
-  if (!message || message.length > MAX_REPLY) {
+  if (!message || message.length > MAX_REPLY || leaksInstructions(message, instructions)) {
     const fallback = courseFallbackPayload(materials, intent, selected, inviteLesson);
     if (fallback) return json(fallback);
     throw new HttpError(503, 'tutor_busy');

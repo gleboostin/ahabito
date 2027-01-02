@@ -35,7 +35,7 @@ test('only students who enable chat discovery appear in the real account directo
     assert.deepEqual(first.data.contacts,[]);
     assert.equal(first.data.discoverable,false);
     const enabled=await call(db,'/api/chat/settings',{method:'PATCH',user:hidden,body:{discoverable:true}});
-    assert.deepEqual(enabled.data,{discoverable:true});
+    assert.deepEqual(enabled.data,{discoverable:true,privacy:'everyone'});
     const list=await call(db,'/api/chat/contacts',{user:me});
     assert.deepEqual(list.data.contacts.map(item=>item.username),['learner_two']);
     assert.equal(list.data.contacts[0].canMessage,true);

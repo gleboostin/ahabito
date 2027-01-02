@@ -5,6 +5,7 @@ import { readState } from '../dist/model.js';
 import { achievements, readStrengths, strongSubjects } from '../dist/achievements.js';
 import { HttpError, json } from './http.js';
 import { rateLimit } from './auth.js';
+import { acceptsSql } from './social.js';
 
 const validId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{8,150}$/.test(value);
 const grades = new Set([7, 8, 9, 10, 11]);
@@ -40,11 +41,12 @@ export async function publicStudent(env, { user, now, url }) {
   if (!validId(id)) throw notFound();
   const db = env.ACCOUNTS_DB;
   const row = await db.prepare(`SELECT u.id,u.username,u.display_name,u.grade,u.chat_discoverable,p.state_json,
+      ${acceptsSql('u', 'me')} AS accepts,
       EXISTS(SELECT 1 FROM chat_blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?)) AS blocked
-    FROM users u LEFT JOIN progress p ON p.user_id=u.id
-    WHERE u.id=? AND u.role='student' AND COALESCE(u.registration_type,'student')='student' AND u.status='active' AND u.username IS NOT NULL`).bind(user.id, user.id, id).first();
+    FROM users u JOIN users me ON me.id=? LEFT JOIN progress p ON p.user_id=u.id
+    WHERE u.id=? AND u.role='student' AND COALESCE(u.registration_type,'student')='student' AND u.status='active' AND u.username IS NOT NULL`).bind(user.id, user.id, user.id, id).first();
   // Missing, not a student, or blocked either way: the same answer.
   if (!row || row.blocked) throw notFound();
-  const canMessage = user.role === 'student' && row.id !== user.id && !!row.chat_discoverable;
+  const canMessage = user.role === 'student' && row.id !== user.id && !!row.accepts;
   return json(publicCard(row, learningState(row.state_json), { canMessage }));
 }

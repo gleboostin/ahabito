@@ -50,7 +50,7 @@ export function mountAdmin(root, { api, onNavigate = () => { globalThis.location
     lessons:[], lessonsQuery:'', lessonsLoading:false, editor:null, dirty:false, discardChanges:false,
     audit:[], auditLoading:false, auditPageIndex:0, auditCursors:[null], auditNextCursor:null,
     summaryRebuilding:false, summaryCancelling:false, summaryProcessed:0,
-    teacherRequests:null, teacherBusy:false,
+    teacherRequests:null, teacherBusy:false, reports:null, reportBusy:false,
   };
   function clearPassword(form = root.querySelector('[data-admin-form="reset-password"]')) {
     const input = form?.querySelector?.('input[name="password"]');
@@ -125,6 +125,7 @@ export function mountAdmin(root, { api, onNavigate = () => { globalThis.location
       if (result.stale) return;
       state.overview = result.data; state.access = 'granted'; await loadUsers();
       void loadTeacherRequests();
+      void loadReports();
     } catch (error) { state.access = 'error'; fail(error,'Не удалось загрузить панель.'); }
   }
   // Teacher sign-ups wait here for a decision. Without the classroom service
@@ -137,6 +138,25 @@ export function mountAdmin(root, { api, onNavigate = () => { globalThis.location
       captureDrafts();
       state.teacherRequests = Array.isArray(result.data?.pendingTeachers) ? result.data.pendingTeachers : null; render();
     } catch { if (!disposed && state.access === 'granted' && state.teacherRequests !== null) { captureDrafts(); state.teacherRequests = null; render(); } }
+  }
+  async function loadReports() {
+    if (state.access !== 'granted') return;
+    try {
+      const result = await requests.run('reports','/api/admin/reports?status=open');
+      if (result.stale || state.access !== 'granted') return;
+      captureDrafts(); state.reports = Array.isArray(result.data?.reports) ? result.data.reports : null; render();
+    } catch { if (!disposed && state.access === 'granted' && state.reports !== null) { captureDrafts(); state.reports = null; render(); } }
+  }
+  async function reviewReport(id, action) {
+    if (state.reportBusy || state.saving || !id) return;
+    if (action === 'block' && !root.ownerDocument?.defaultView?.confirm?.('Заблокировать этот аккаунт? Все его сессии завершатся, войти он не сможет.')) return;
+    captureDrafts(); clearFeedback(); state.reportBusy = true; render();
+    try {
+      await api(`/api/admin/reports/${encodeURIComponent(id)}`, { method:'POST', body:{ action } });
+      if (disposed) return;
+      state.notice = action === 'block' ? 'Аккаунт заблокирован, жалобы на него закрыты.' : action === 'dismiss' ? 'Жалоба отклонена.' : 'Жалоба закрыта.';
+    } catch (error) { if (!disposed) state.error = error?.message || 'Не удалось обработать жалобу.'; }
+    finally { if (!disposed) { state.reportBusy = false; render(); void loadReports(); } }
   }
   async function decideTeacher(username, approve) {
     if (state.teacherBusy || state.saving || !username) return;
@@ -442,6 +462,7 @@ export function mountAdmin(root, { api, onNavigate = () => { globalThis.location
     }
     if (state.access !== 'granted' || state.saving) return;
     if (action === 'teacher-approve' || action === 'teacher-reject') { void decideTeacher(target.dataset.adminTeacher, action === 'teacher-approve'); return; }
+    if (action.startsWith('report-')) { void reviewReport(target.dataset.adminReport, action.slice(7)); return; }
     if (action === 'rebuild-summaries') { void rebuildSummaries(); }
     else if (action === 'discard-changes') {
       const next = pendingTransition; pendingTransition = null; state.discardChanges = false; state.dirty = false; state.userDirty = false;

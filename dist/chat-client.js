@@ -1,4 +1,5 @@
 import { openStudentCard } from './student-card.js';
+import { openReportDialog } from './report-dialog.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const initials=value=>Array.from(String(value||'?').trim()).slice(0,2).join('').toUpperCase();
@@ -31,7 +32,7 @@ function messageBubble(message){
     return isImage?`<a class="chat-image-attachment" href="${url}" target="_blank" rel="noopener noreferrer" aria-label="Открыть изображение: ${name}"><img src="${url}" alt="${name}" loading="lazy" decoding="async"></a><a class="chat-file-caption" href="${url}" target="_blank" rel="noopener noreferrer">${name} · ${fileSize(item.sizeBytes)}</a>`:`<a class="chat-file-attachment" href="${url}" aria-label="Скачать файл ${name}"><span class="chat-file-attachment__type">PDF</span><span><strong>${name}</strong><small>${fileSize(item.sizeBytes)} · Скачать</small></span><span aria-hidden="true">↓</span></a>`;
   })():'';
   const reactions=message.reactions?.length?`<div class="chat-reaction-list">${message.reactions.map(item=>`<button type="button" class="chat-reaction ${item.mine?'is-mine':''}" data-chat-action="reaction" data-message-id="${Number(message.id)}" data-emoji="${esc(item.emoji)}" aria-pressed="${item.mine}">${esc(item.emoji)} ${Number(item.count)}</button>`).join('')}</div>`:'';
-  return `<article class="student-chat__message ${own?'is-mine':'is-theirs'}" data-message-id="${Number(message.id)}">${reply}${message.text?`<div class="student-chat__bubble">${esc(message.text)}</div>`:''}${attachment}<div class="student-chat__message-meta"><time datetime="${new Date(message.createdAt).toISOString()}">${clock(message.createdAt)}${message.editedAt&&!message.deleted?' · изменено':''}</time>${own?`<span class="chat-delivery" data-chat-status="${Number(message.id)}" aria-label="${message.status==='read'?'Прочитано':message.status==='delivered'?'Доставлено':'Отправлено'}">${message.status==='read'?'✓✓':message.status==='delivered'?'✓✓':'✓'}</span>`:''}</div>${reactions}<div class="student-chat__message-actions"><button type="button" data-chat-action="reply" data-message-id="${Number(message.id)}">Ответить</button>${own&&!message.deleted?`<button type="button" data-chat-action="edit" data-message-id="${Number(message.id)}">Изменить</button><button type="button" data-chat-action="delete" data-message-id="${Number(message.id)}">Удалить</button>`:''}<details class="chat-reaction-picker"><summary aria-label="Добавить реакцию">☺</summary><div>${['👍','❤️','😂','😮','😢','🎉'].map(emoji=>`<button type="button" data-chat-action="reaction" data-message-id="${Number(message.id)}" data-emoji="${emoji}" aria-label="Реакция ${emoji}">${emoji}</button>`).join('')}</div></details></div></article>`;
+  return `<article class="student-chat__message ${own?'is-mine':'is-theirs'}" data-message-id="${Number(message.id)}">${reply}${message.text?`<div class="student-chat__bubble">${esc(message.text)}</div>`:''}${attachment}<div class="student-chat__message-meta"><time datetime="${new Date(message.createdAt).toISOString()}">${clock(message.createdAt)}${message.editedAt&&!message.deleted?' · изменено':''}</time>${own?`<span class="chat-delivery" data-chat-status="${Number(message.id)}" aria-label="${message.status==='read'?'Прочитано':message.status==='delivered'?'Доставлено':'Отправлено'}">${message.status==='read'?'✓✓':message.status==='delivered'?'✓✓':'✓'}</span>`:''}</div>${reactions}<div class="student-chat__message-actions"><button type="button" data-chat-action="reply" data-message-id="${Number(message.id)}">Ответить</button>${!own&&!message.deleted?`<button type="button" data-chat-action="report-message" data-message-id="${Number(message.id)}">Пожаловаться</button>`:''}${own&&!message.deleted?`<button type="button" data-chat-action="edit" data-message-id="${Number(message.id)}">Изменить</button><button type="button" data-chat-action="delete" data-message-id="${Number(message.id)}">Удалить</button>`:''}<details class="chat-reaction-picker"><summary aria-label="Добавить реакцию">☺</summary><div>${['👍','❤️','😂','😮','😢','🎉'].map(emoji=>`<button type="button" data-chat-action="reaction" data-message-id="${Number(message.id)}" data-emoji="${emoji}" aria-label="Реакция ${emoji}">${emoji}</button>`).join('')}</div></details></div></article>`;
 }
 
 function threadView(state,selectedId){
@@ -43,17 +44,23 @@ function threadView(state,selectedId){
     ${state.searchOpen?`<form class="chat-search-form" data-chat-search><label class="sr-only" for="chat-thread-search">Поиск в переписке</label><input id="chat-thread-search" name="q" type="search" minlength="2" maxlength="80" placeholder="Найти сообщение…" value="${esc(state.searchQuery||'')}"><button type="submit">Найти</button></form>${state.searchError?`<p class="chat-message-state is-error">${esc(state.searchError)}</p>`:''}${state.searchResults?`<div class="chat-search-results" role="list">${state.searchResults.length?state.searchResults.map(item=>`<button type="button" data-chat-action="jump" data-message-id="${Number(item.id)}"><span>${esc(item.mine?'Ты':'Сообщение')} · ${clock(item.createdAt)}</span><strong>${esc(item.text)}</strong></button>`).join(''):'<p>Совпадений нет.</p>'}</div>`:''}`:''}
     <div class="student-chat__log" role="log" aria-label="Сообщения" aria-live="polite" aria-relevant="additions text">${state.hasMore?'<button type="button" class="chat-older" data-chat-action="older">Загрузить более ранние сообщения</button>':''}${state.messages.length?state.messages.map(messageBubble).join(''):'<div class="chat-thread-empty"><p>Переписки пока нет.</p><span>Напиши первое сообщение.</span></div>'}${state.loadingMore?'<p class="social-loading" role="status">Загружаем сообщения…</p>':''}</div>
     ${state.threadError?`<p class="chat-message-state is-error" role="alert">${esc(state.threadError)}</p>`:''}
+    ${state.sendWarning?`<div class="chat-send-warning" role="alert"><p>${esc(state.sendWarning)}</p><div><button type="button" data-chat-action="cancel-warning">Не отправлять</button><button type="button" class="is-danger" data-chat-action="confirm-send">Всё равно отправить</button></div></div>`:''}
     ${canSend?`<form class="student-chat__composer ${state.selectedFile?'has-attachment':''} ${state.editingId?'is-editing':''} ${state.sending?'is-sending':''}" data-chat-form>${state.editingId?`<div class="chat-composer-context"><span>Изменение сообщения</span><button type="button" data-chat-action="cancel-edit" aria-label="Отменить редактирование">×</button></div>`:''}${state.replyingTo?`<div class="chat-composer-context"><span>Ответ: ${esc(state.replyingTo.text.slice(0,120))}</span><button type="button" data-chat-action="cancel-reply" aria-label="Отменить ответ">×</button></div>`:''}${state.selectedFile?`<div class="chat-selected-file"><span>${esc(state.selectedFile.name)} · ${fileSize(state.selectedFile.size)}</span><button type="button" data-chat-action="remove-file" aria-label="Убрать файл">×</button></div>`:''}<label class="sr-only" for="student-chat-message">Сообщение</label><textarea id="student-chat-message" name="text" maxlength="2000" rows="1" placeholder="Напиши сообщение…">${esc(state.draft)}</textarea>${!state.editingId?`<input class="chat-file-input" id="student-chat-file" type="file" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.jpg,.jpeg,.png,.gif,.webp,.pdf" aria-label="Прикрепить изображение или PDF"><label class="chat-attach-button" for="student-chat-file" title="Прикрепить изображение или PDF" aria-label="Прикрепить изображение или PDF">＋</label>`:''}<button type="submit" aria-label="${state.editingId?'Сохранить изменения':'Отправить сообщение'}" ${state.sending||(!state.draft.trim()&&!state.selectedFile)?'disabled':''}>${state.sending?'<span class="chat-send-status" aria-hidden="true">…</span>':state.editingId?'Сохранить':'<span aria-hidden="true">↑</span>'}</button></form>`:`<div class="chat-disabled-note" role="status">${state.blockedByPeer?'Эта переписка недоступна.':'Ученик отключил новые сообщения.'}</div>`}
     <p class="chat-safety-note">Пиши уважительно. Не делись личными данными.</p>
   </section>`;
 }
 
+const PRIVACY_OPTIONS=[
+  ['classmates','Одноклассники и учителя','Рекомендуем: только люди из твоих классов'],
+  ['everyone','Все ученики','Тебя найдут и смогут написать все ученики'],
+  ['nobody','Никто','Новые сообщения не придут, старые переписки сохранятся'],
+];
 function settingsMenu(state,selectedId){
   const peer=state.peer,peerId=peer?.id||selectedId;
   return `<details class="chat-conversation-menu"><summary aria-label="Настройки чата" title="Настройки чата">${settingsIcon}</summary><div class="chat-settings-menu">
-    <section class="chat-settings-visibility"><span><strong>Видимость в чате</strong><small>${state.discoverable?'Ученики могут найти тебя':'Ты скрыт из списка учеников'}</small></span><button type="button" class="chat-switch ${state.discoverable?'is-on':''}" role="switch" aria-checked="${state.discoverable}" data-chat-action="visibility" aria-label="${state.discoverable?'Скрыть меня в чате':'Разрешить находить меня в чате'}"><span></span></button></section>
+    <section class="chat-settings-privacy" role="radiogroup" aria-labelledby="chat-privacy-title"><strong id="chat-privacy-title">Кто может писать мне</strong>${PRIVACY_OPTIONS.map(([value,label,hint])=>`<button type="button" role="radio" class="chat-privacy-option ${state.privacy===value?'is-on':''}" aria-checked="${state.privacy===value}" data-chat-action="privacy" data-privacy="${value}"><span>${label}</span><small>${hint}</small></button>`).join('')}</section>
     <button type="button" data-chat-action="show-archived">Открыть архив</button>
-    ${peer?`<button type="button" data-chat-action="toggle-search">${state.searchOpen?'Закрыть поиск':'Найти в переписке'}</button><button type="button" data-chat-action="toggle-pin">${state.preferences?.pinned?'Открепить диалог':'Закрепить диалог'}</button><button type="button" data-chat-action="toggle-archive">${state.preferences?.archived?'Вернуть из архива':'В архив'}</button><button type="button" data-chat-action="toggle-mute">${state.preferences?.muted?'Включить звук':'Без звука'}</button><button type="button" class="is-danger" data-chat-action="block" data-chat-peer="${esc(peerId)}">Заблокировать ученика</button>`:''}
+    ${peer?`<button type="button" data-chat-action="toggle-search">${state.searchOpen?'Закрыть поиск':'Найти в переписке'}</button><button type="button" data-chat-action="toggle-pin">${state.preferences?.pinned?'Открепить диалог':'Закрепить диалог'}</button><button type="button" data-chat-action="toggle-archive">${state.preferences?.archived?'Вернуть из архива':'В архив'}</button><button type="button" data-chat-action="toggle-mute">${state.preferences?.muted?'Включить звук':'Без звука'}</button><button type="button" data-chat-action="report" data-chat-peer="${esc(peerId)}">Пожаловаться</button><button type="button" class="is-danger" data-chat-action="block" data-chat-peer="${esc(peerId)}">Заблокировать ученика</button>`:''}
   </div></details>`;
 }
 
@@ -67,14 +74,14 @@ function view(state,user,selectedId,listOpen){
 
 export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',onNavigate=()=>{}}={}){
   if(!root?.addEventListener||typeof api!=='function')throw new TypeError('mountStudentChat requires a root and API function.');
-  let disposed=false,contacts=[],blocked=[],discoverable=false,peer=null,messages=[],hasMore=false,loadingMore=false,sending=false,draft='',selectedFile=null,contactsError='',threadError='',blockedByPeer=false;
+  let disposed=false,contacts=[],blocked=[],discoverable=false,privacy='classmates',sendWarning='',confirmNext=false,peer=null,messages=[],hasMore=false,loadingMore=false,sending=false,draft='',selectedFile=null,contactsError='',threadError='',blockedByPeer=false;
   let selectedId=route.startsWith('chat/')?route.slice(5):'',listOpen=false,requestVersion=0,timer=0,contactsTimer=0,searchTimer=0,typingStopTimer=0,controller=null,logPosition=0,followLog=true,pollDelay=5000,polling=false,contactSearch='',archivedView=false,contactVersion=0,preferences={pinned:false,archived:false,muted:false},replyingTo=null,editingId=null,searchOpen=false,searchQuery='',searchResults=null,searchError='',lastTypingSent=0,contactsLoaded=false,notificationsEnabled=false,loadingThread=false,atBottom=true,queued=false;
   const newClientId=()=>{const bytes=new Uint8Array(12);globalThis.crypto?.getRandomValues?.(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')||`${Date.now().toString(36)}${Math.random().toString(36).slice(2,10)}`;};
   const render=({keepScroll=false}={})=>{
     if(disposed)return;
     const log=root.querySelector?.('.student-chat__log');
     if(log){logPosition=log.scrollTop;followLog=log.scrollHeight-log.clientHeight-logPosition<64;}
-    root.innerHTML=view({contacts,blocked,discoverable,peer,messages,hasMore,loadingMore,sending,draft,selectedFile,contactsError,threadError,blockedByPeer,contactSearch,archivedView,preferences,replyingTo,editingId,searchOpen,searchQuery,searchResults,searchError,notificationsEnabled},user,selectedId,listOpen);
+    root.innerHTML=view({contacts,blocked,discoverable,privacy,sendWarning,peer,messages,hasMore,loadingMore,sending,draft,selectedFile,contactsError,threadError,blockedByPeer,contactSearch,archivedView,preferences,replyingTo,editingId,searchOpen,searchQuery,searchResults,searchError,notificationsEnabled},user,selectedId,listOpen);
     const nextLog=root.querySelector?.('.student-chat__log');
     if(nextLog){if(keepScroll&&!followLog)nextLog.scrollTop=logPosition;else nextLog.scrollTop=nextLog.scrollHeight;atBottom=nextLog.scrollHeight-nextLog.clientHeight-nextLog.scrollTop<64;}
     const field=root.querySelector?.('#student-chat-message');
@@ -98,7 +105,7 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
       if(contactsLoaded&&chatDocument?.hidden&&typeof chatDocument.defaultView?.Notification==='function'&&chatDocument.defaultView.Notification.permission==='granted'){
         for(const item of nextContacts){const prior=contacts.find(old=>old.id===item.id);if(item.unread>(prior?.unread||0)&&!item.muted&&item.id!==selectedId){try{new chatDocument.defaultView.Notification('Новое сообщение в Ahabito',{body:`От ${item.username}`,tag:`ahabito-chat-${item.id}`});}catch{}}}
       }
-      contacts=nextContacts;contactsLoaded=true;blocked=result.blocked||[];discoverable=!!result.discoverable;contactsError='';
+      contacts=nextContacts;contactsLoaded=true;blocked=result.blocked||[];discoverable=!!result.discoverable;privacy=result.privacy||(discoverable?'everyone':'classmates');contactsError='';
     }
     catch(error){if(disposed||version!==contactVersion)return;contactsError=error?.status===401?'Войди в аккаунт, чтобы открыть чат.':'Не удалось загрузить список. Проверь соединение и попробуй снова.';}
     if(sidebarOnly)renderSidebar();else render({keepScroll:true});
@@ -252,12 +259,21 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
       if(!target){await loadThread({before:messageId+1});target=root.querySelector(`[data-message-id="${messageId}"]`);}
       target?.scrollIntoView?.({behavior:'smooth',block:'center'});return;
     }
-    if(action==='visibility'){
+    if(action==='privacy'){
+      const next=button.dataset.privacy;if(!PRIVACY_OPTIONS.some(([value])=>value===next)||next===privacy)return;
       button.disabled=true;
-      try{const result=await request('/api/chat/settings',{method:'PATCH',body:{discoverable:!discoverable}});discoverable=!!result.discoverable;contactsError='';await loadContacts();}
-      catch{contactsError='Не удалось изменить видимость. Попробуй ещё раз.';render();}
+      try{const result=await request('/api/chat/settings',{method:'PATCH',body:{privacy:next}});privacy=result.privacy||next;discoverable=!!result.discoverable;contactsError='';await loadContacts();}
+      catch{contactsError='Не удалось изменить настройку. Попробуй ещё раз.';render();}
       return;
     }
+    if((action==='report'&&id)||action==='report-message'){
+      const targetId=action==='report'?id:peer?.id;if(!targetId)return;
+      openReportDialog({api:request,targetId,name:peer?.username||'',messageId:action==='report-message'?Number(button.dataset.messageId):null,source:'chat',opener:button,doc:root.ownerDocument,
+        onDone:async({blocked:wasBlocked})=>{if(!wasBlocked||disposed)return;selectedId='';peer=null;messages=[];clearTimeout(timer);onNavigate('chat');await loadContacts();}});
+      return;
+    }
+    if(action==='cancel-warning'){sendWarning='';render({keepScroll:true});root.querySelector('#student-chat-message')?.focus?.();return;}
+    if(action==='confirm-send'){sendWarning='';confirmNext=true;render({keepScroll:true});root.querySelector('[data-chat-form]')?.requestSubmit?.();return;}
     if(action==='block'&&id){if(!root.ownerDocument.defaultView.confirm('Заблокировать этого ученика? Переписка исчезнет из списка.'))return;
       try{await request(`/api/chat/blocks/${encodeURIComponent(id)}`,{method:'POST',body:{}});selectedId='';peer=null;messages=[];clearTimeout(timer);onNavigate('chat');await loadContacts();}
       catch{threadError='Не удалось заблокировать ученика. Попробуй ещё раз.';render();}return;
@@ -276,7 +292,8 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
     if(text.length>2000){threadError='Сократи сообщение до 2000 символов.';render();return;}
     // The composer empties at once, so the learner can type the next message
     // while this one is on its way; a failure puts the text back.
-    sending=true;threadError='';
+    sending=true;threadError='';sendWarning='';
+    const confirmed=confirmNext;confirmNext=false;
     const editing=editingId,reply=replyingTo,file=selectedFile,clientId=newClientId();
     const field=root.querySelector('#student-chat-message'),submitButton=root.querySelector('.student-chat__composer button[type="submit"]');
     if(!editing){draft='';if(field){field.value='';if(field.style)field.style.height='auto';}}
@@ -284,10 +301,10 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
     let sent=false;
     try{
       const result=editing
-        ?await request(`/api/chat/messages/${editing}`,{method:'PATCH',body:{text}})
+        ?await request(`/api/chat/messages/${editing}`,{method:'PATCH',body:{text,...(confirmed?{confirmed:true}:{})}})
         :file
-          ?await (async()=>{if(typeof uploadAttachment!=='function')throw new Error('Отправка файлов пока недоступна.');const form=new FormData();form.set('recipientId',peer.id);form.set('text',text);form.set('replyToId',reply?.id?String(reply.id):'');form.set('file',file,file.name);return uploadAttachment('/api/chat/attachments',form);})()
-          :await request('/api/chat/messages',{method:'POST',body:{recipientId:peer.id,text,replyToId:reply?.id||null,clientId}});
+          ?await (async()=>{if(typeof uploadAttachment!=='function')throw new Error('Отправка файлов пока недоступна.');const form=new FormData();form.set('recipientId',peer.id);form.set('text',text);form.set('replyToId',reply?.id?String(reply.id):'');form.set('file',file,file.name);if(confirmed)form.set('confirmed','true');return uploadAttachment('/api/chat/attachments',form);})()
+          :await request('/api/chat/messages',{method:'POST',body:{recipientId:peer.id,text,replyToId:reply?.id||null,clientId,...(confirmed?{confirmed:true}:{})}});
       if(disposed)return;
       if(!editing&&reply)result.message.replyToText=reply.text||'';
       if(editing){messages=messages.map(item=>item.id===editing?{...item,...result.message,replyToId:item.replyToId,replyToText:item.replyToText,reactions:item.reactions}:item);draft='';editingId=null;}
@@ -303,7 +320,8 @@ export function mountStudentChat(root,{api,uploadAttachment,user,route='chat',on
     }catch(error){
       if(disposed)return;queued=false;
       if(!editing&&!draft.trim())draft=text;
-      threadError=error?.status===429?'Слишком много сообщений подряд. Попробуй позже.':error?.status===409?'Ученик больше не принимает сообщения.':error?.status===401?'Войди в аккаунт, чтобы продолжить.':error?.status===413||error?.status===415||error?.code==='chat_files_unavailable'?error.message:'Сообщение не отправлено. Проверь соединение и попробуй ещё раз.';
+      if(error?.code==='chat_message_warning'){sendWarning=error.message;threadError='';return;}
+      threadError=error?.code==='chat_message_blocked'||error?.code==='chat_broadcast_blocked'?error.message:error?.status===429?'Слишком много сообщений подряд. Попробуй позже.':error?.status===409?'Ученик больше не принимает сообщения.':error?.status===401?'Войди в аккаунт, чтобы продолжить.':error?.status===413||error?.status===415||error?.code==='chat_files_unavailable'?error.message:'Сообщение не отправлено. Проверь соединение и попробуй ещё раз.';
     }finally{
       sending=false;
       if(!disposed){

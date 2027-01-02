@@ -109,9 +109,14 @@ export function classroomApi(db:DatabaseSync, route:string, method:string, url:U
     const id=str(method==='GET' ? url.searchParams.get('classId') : body?.classId,100,'класс'); owned(db,user,id);
     if (method==='POST') {
       const member=str(body?.userId,150,'ученика');
-      if (!['approve','reject'].includes(String(body?.decision))) return fail(400,'invalid_decision','Выбери действие.');
-      const result=db.prepare("UPDATE classroom_members SET status=?,approved_at=? WHERE classroom_id=? AND user_id=? AND status='pending'")
-        .run(body?.decision==='approve'?'active':'rejected',now,id,member);
+      if (!['approve','reject','remove'].includes(String(body?.decision))) return fail(400,'invalid_decision','Выбери действие.');
+      // Removing an active member keeps them out: the old code no longer lets them back in.
+      const result=body?.decision==='remove'
+        ? db.prepare("UPDATE classroom_members SET status='rejected',approved_at=? WHERE classroom_id=? AND user_id=? AND status='active'").run(now,id,member)
+        : db.prepare("UPDATE classroom_members SET status=?,approved_at=? WHERE classroom_id=? AND user_id=? AND status='pending'")
+          .run(body?.decision==='approve'?'active':'rejected',now,id,member);
+      if (result.changes && body?.decision==='remove') db.prepare("INSERT INTO audit_log(actor_id,action,target_id,created_at,metadata_json) VALUES (?,?,?,?,?)")
+        .run(user.id,'classroom.member_removed',member,now,JSON.stringify({classroomId:id}));
       if (!result.changes) return fail(409,'membership_changed','Заявка уже обработана.');
       return {ok:true};
     }

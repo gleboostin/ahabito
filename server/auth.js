@@ -109,6 +109,13 @@ export async function rateLimit(env, key, limit, windowMs, now) {
   if (crypto.getRandomValues(new Uint8Array(1))[0] === 0) await env.ACCOUNTS_DB.prepare('DELETE FROM rate_limits WHERE expires_at<?').bind(now).run();
 }
 export function clientIp(request) { return request.headers.get('cf-connecting-ip') || 'local'; }
+/** Loopback: the local dev server and end-to-end tests, never a Railway client. */
+export const loopbackClient = request => ['local', '127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(clientIp(request));
+/** Daily cap per address for actions a spammer repeats: new accounts, name probes, class joins. */
+export async function dailyAddressLimit(request, env, action, limit, now) {
+  if (loopbackClient(request)) return;
+  await rateLimit(env, `${action}:day:ip:${clientIp(request)}`, limit, 86_400_000, now);
+}
 const LOGIN_FAILURE_WINDOW = 15 * 60 * 1000, FREE_LOGIN_FAILURES = 4, MAX_LOGIN_DELAY = 15 * 60 * 1000;
 /** Wait required after `count` failures from one address for one account. */
 export const loginDelayMs = count => count <= FREE_LOGIN_FAILURES ? 0 : Math.min(MAX_LOGIN_DELAY, 1000 * 2 ** (count - FREE_LOGIN_FAILURES));

@@ -150,3 +150,17 @@
 .admin-teacher:first-child { border-top: 0; padding-top: 0; }
 .admin-teacher > div:first-child { display: grid; gap: 2px; min-width: 0; }
 .admin-teacher span { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
+/* Learners' reports: who, why and the saved conversation. */
+.admin-report-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.admin-report { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); min-width: 0; }
+.admin-report__head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.admin-report__head span, .admin-report__people span { color: var(--muted); font-size: .875rem; }
+.admin-report__people, .admin-report__details { margin: 0; overflow-wrap: anywhere; }
+.admin-report__details { padding: 8px 10px; border-left: 3px solid var(--line); color: var(--ink); white-space: pre-wrap; }
+.admin-report__context summary { cursor: pointer; font-weight: 650; }
+.admin-report__context ol { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; max-height: 320px; overflow: auto; }
+.admin-report__context li { display: grid; gap: 2px; padding: 6px 10px; border-radius: 8px; background: var(--c-surface-2, #f4f6fa); }
+.admin-report__context li.is-target { border-left: 3px solid var(--c-error); }
+.admin-report__context li.is-reported { outline: 2px solid var(--c-error); }
+.admin-report__context li span { color: var(--muted); font-size: .8rem; }
+.admin-report__context li p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

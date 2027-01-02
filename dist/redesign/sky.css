@@ -1294,3 +1294,51 @@ body dialog.student-card::backdrop { background: var(--c-scrim); animation: sky-
 }
 /* Account tiles keep white text, so they sit on the deep blue in both themes. */
 body .acc-tile--blue { background: #1d4ed8; }
+
+/* ---------- Safety: chat privacy, send warnings, reports ---------- */
+body.is-chat .chat-settings-privacy { display: grid; gap: 2px; padding: 6px 4px 8px; border-bottom: 1px solid var(--c-line); margin-bottom: 4px; }
+body.is-chat .chat-settings-privacy > strong { padding: 2px 6px 4px; color: var(--c-ink); font: 650 var(--t-sm)/1.3 var(--f-ui); }
+body.is-chat .chat-privacy-option {
+  display: grid; gap: 1px; min-height: 0; padding: 7px 8px 7px 30px; position: relative; border: 0; border-radius: var(--r-sm);
+  color: var(--c-ink); background: transparent; font: 600 var(--t-sm)/1.3 var(--f-ui); text-align: left; cursor: pointer;
+}
+body.is-chat .chat-privacy-option::before {
+  content: ""; position: absolute; left: 9px; top: 10px; width: 12px; height: 12px; border: 2px solid var(--c-line-strong); border-radius: 50%; box-sizing: border-box;
+}
+body.is-chat .chat-privacy-option.is-on::before { border: 4px solid var(--c-primary); }
+body.is-chat .chat-privacy-option small { color: var(--c-muted); font-size: var(--t-xs); font-weight: 500; }
+@media (hover: hover) { body.is-chat .chat-privacy-option:hover { background: var(--c-surface-2); } }
+body.is-chat .chat-privacy-option:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 1px; }
+body.is-chat .chat-send-warning {
+  display: grid; gap: 10px; margin: 0 0 10px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--c-accent) 55%, var(--c-line));
+  border-radius: 12px; background: color-mix(in srgb, var(--c-accent) 10%, var(--c-surface)); color: var(--c-ink); font-size: var(--t-sm); line-height: 1.45;
+}
+body.is-chat .chat-send-warning p { margin: 0; }
+body.is-chat .chat-send-warning > div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+body.is-chat .chat-send-warning button {
+  min-height: 36px; padding: 0 14px; border: 1px solid var(--c-line-strong); border-radius: 9px; background: var(--c-surface); color: var(--c-ink);
+  font: 600 var(--t-sm)/1 var(--f-ui); cursor: pointer;
+}
+body.is-chat .chat-send-warning button.is-danger { border-color: transparent; background: var(--c-error); color: #fff; }
+body .student-card__actions { display: grid; gap: 8px; }
+body .student-card__report { width: 100%; color: var(--c-error); }
+body dialog.report-dialog .student-card__panel { gap: 14px; }
+body .report-dialog__form { display: grid; gap: 14px; min-width: 0; }
+body .report-dialog__form h2 { margin: 0; padding-right: 36px; font: 800 var(--t-lg)/1.2 var(--f-ui); letter-spacing: -.02em; overflow-wrap: anywhere; }
+body .report-dialog__lead { margin: 0; color: var(--c-muted); font-size: var(--t-sm); line-height: 1.5; }
+body .report-dialog__reasons { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0; }
+body .report-dialog__reasons legend { margin-bottom: 6px; padding: 0; font: 650 var(--t-sm)/1.3 var(--f-ui); }
+body .report-dialog__reasons label, body .report-dialog__block {
+  display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border: 1px solid var(--c-line); border-radius: 10px; font-size: var(--t-sm); line-height: 1.4; cursor: pointer;
+}
+body .report-dialog__reasons label:has(input:checked) { border-color: var(--c-primary); background: var(--c-primary-tint); }
+body .report-dialog__reasons input, body .report-dialog__block input { flex: none; margin: 2px 0 0; accent-color: var(--c-primary); }
+body .report-dialog__details { display: grid; gap: 6px; font: 650 var(--t-sm)/1.3 var(--f-ui); }
+body .report-dialog__details textarea {
+  width: 100%; box-sizing: border-box; min-height: 72px; padding: 10px 12px; border: 1px solid var(--c-line-strong); border-radius: 10px;
+  background: var(--c-surface); color: var(--c-ink); font: 400 var(--t-sm)/1.45 var(--f-ui); resize: vertical;
+}
+body .report-dialog__block { border-style: dashed; }
+body .report-dialog__status { margin: 0; min-height: 1em; color: var(--c-error); font-size: var(--t-sm); }
+body .report-dialog__status:empty { display: none; }
+body .report-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

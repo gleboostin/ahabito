@@ -227,6 +227,7 @@ test('statistics rebuild stops on an unchanged cursor and on oversized or rate l
     const root=fakeRoot(); let writes=0;
     const controller=mountAdmin(root,{api:async(path)=>{
       if(path.startsWith('/api/adaptive/classroom'))return {pendingTeachers:[]};
+      if(path.startsWith('/api/admin/reports'))return {reports:[]};
       if(path.endsWith('/overview'))return {progressSummariesPending:3};
       if(path.startsWith('/api/admin/users?'))return {users:[]};
       writes++;
@@ -247,6 +248,7 @@ test('cancelling or destroying a rebuild aborts its request and cannot start ano
     const root=fakeRoot(), pending=deferred();let writes=0,signal;
     const controller=mountAdmin(root,{api:async(path,options)=>{
       if(path.startsWith('/api/adaptive/classroom'))return {pendingTeachers:[]};
+      if(path.startsWith('/api/admin/reports'))return {reports:[]};
       if(path.endsWith('/overview'))return {progressSummariesPending:5};
       if(path.startsWith('/api/admin/users?'))return {users:[]};
       writes++;signal=options.signal;return pending.promise;
@@ -266,6 +268,7 @@ test('expired authorization during a rebuild removes private data and does not r
   const root=fakeRoot(),calls=[];
   const controller=mountAdmin(root,{api:async(path)=>{
     if(path.startsWith('/api/adaptive/classroom'))return {pendingTeachers:[]};
+    if(path.startsWith('/api/admin/reports'))return {reports:[]};
     calls.push(path);
     if(path.endsWith('/overview'))return {totalUsers:847,progressSummariesPending:3};
     if(path.startsWith('/api/admin/users?'))return {users:[]};
