@@ -113,7 +113,7 @@ export function clientIp(request) { return request.headers.get('cf-connecting-ip
 export const loopbackClient = request => ['local', '127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(clientIp(request));
 /** Daily cap per address for actions a spammer repeats: new accounts, name probes, class joins. */
 export async function dailyAddressLimit(request, env, action, limit, now) {
-  if (loopbackClient(request)) return;
+  if (loopbackClient(request) && env.NODE_ENV !== 'production' && !env.RAILWAY_ENVIRONMENT && !env.RAILWAY_ENVIRONMENT_NAME) return;
   await rateLimit(env, `${action}:day:ip:${clientIp(request)}`, limit, 86_400_000, now);
 }
 const LOGIN_FAILURE_WINDOW = 15 * 60 * 1000, FREE_LOGIN_FAILURES = 4, MAX_LOGIN_DELAY = 15 * 60 * 1000;

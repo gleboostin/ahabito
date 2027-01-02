@@ -7,6 +7,10 @@ import { clientIp, rateLimit, tutorConfigured } from './auth.js';
 export const TUTOR_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const MAX_MESSAGE = 2000, MAX_HISTORY = 8, MAX_HISTORY_TEXT = 12000, MAX_REPLY = 6000;
 const MAX_MODEL_TOKENS = 480, MODEL_TIMEOUT = 18000;
+export function tutorDailyLimit(value) {
+  if (typeof value !== 'string' || !/^[1-9]\d{0,6}$/.test(value)) return 200;
+  return Number(value);
+}
 const lessonById = new Map(lessons.map(lesson => [lesson.id, lesson]));
 const clean = value => String(value || '').normalize('NFKC').toLowerCase().replace(/ё/g, 'е');
 const stopWords = new Set('как что почему зачем это мне меня мы вы они он она оно я ты не нет да или для при без под над уже еще есть был быть буду хочу нужно надо помоги пожалуйста понять понимаю понял объясни объясните разобрать разберем изучить научиться тема темы урок уроки класс классе классов математика математике алгебра алгебре геометрия геометрии спасибо привет ответ задачу задачи реши решить дай покажи можно пример примере примеры подробнее дальше снова сложно сложнее шаг шаге правильно неправильно у по в во на с со из и а но об от до ли про же'.split(' '));
@@ -512,7 +516,7 @@ export async function tutorMessage(request, env, {body, user, clock = Date.now, 
   await rateLimit(env, `tutor:minute:${user.id}`, 6, 60000, now);
   await rateLimit(env, `tutor:ip:${learnerIp}`, 30, 60000, now);
   await rateLimit(env, `tutor:day:${user.id}`, 30, 86400000, now);
-  await rateLimit(env, 'tutor:day:all', 40, 86400000, now);
+  await rateLimit(env, 'tutor:day:all', tutorDailyLimit(env.TUTOR_DAILY_LIMIT), 86400000, now);
   const grade = await learnerGrade(env.ACCOUNTS_DB, user.id);
   const previous = previousLesson(input,grade);
   let intent = teachingIntent(input.message,input.history);

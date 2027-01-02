@@ -16,7 +16,7 @@ export async function startLiveServer() {
   const directory = await mkdtemp(join(tmpdir(), 'ahabito-live-'));
   const site = join(directory, 'site'), data = join(directory, 'data');
   await mkdir(site, { recursive: true });
-  const env = await createRailwayEnvironment({ DATABASE_PATH: join(data, 'ahabito.sqlite'),
+  const env = await createRailwayEnvironment({ DATABASE_PATH: join(data, 'ahabito.sqlite'), TRUSTED_PROXY_IPS: '127.0.0.1,::ffff:127.0.0.1',
     ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password }, { publicDirectory: site });
   await migrateRailwayDatabase(env.ACCOUNTS_DB);
   await ensureAdminAccount(env, { log: () => {} });

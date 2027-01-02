@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createD1 } from './helpers/d1.js';
 import { createApiHandler } from '../server/api.js';
 import { randomToken, sha256 } from '../server/crypto.js';
-import { TUTOR_MODEL, tutorInput, tutorLessons, tutorMathText, tutorMessage, tutorTerminology } from '../server/tutor.js';
+import { TUTOR_MODEL, tutorInput, tutorLessons, tutorMathText, tutorMessage, tutorTerminology, tutorDailyLimit } from '../server/tutor.js';
 import { providers } from '../server/auth.js';
 
 const ROOTS = 'algebra-8-root-transformations';
@@ -185,6 +185,7 @@ test('minute cap is persistent and counts successful calls before contacting AI 
 
 test('global day cap applies across accounts and minutes', async t => {
   const f=await fixture(t);
+  f.env.TUTOR_DAILY_LIMIT='40';
   for(let n=0;n<40;n++) {
     f.advance(60000);
     assert.equal((await f.send(undefined,{account:f.accounts[n<25?0:1]})).status,200);
@@ -192,6 +193,12 @@ test('global day cap applies across accounts and minutes', async t => {
   f.advance(60000);
   const response=await f.send(undefined,{account:f.accounts[1]});
   assert.equal(response.status,429); assert.equal(f.calls.length,40);
+});
+
+test('daily model quota has a safe default and accepts positive integer configuration', () => {
+  assert.equal(tutorDailyLimit(undefined),200);
+  assert.equal(tutorDailyLimit('250'),250);
+  for (const invalid of ['0','-1','1.5','200junk','', '99999999']) assert.equal(tutorDailyLimit(invalid),200);
 });
 
 test('timeout and abort end the request without exposing provider details', async t => {

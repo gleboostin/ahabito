@@ -54,6 +54,14 @@ test('chat attachments are private, verified, and deleted with their message',as
   assert.equal(deleted.response.status,200);
   assert.equal(files.objects.size,0);
   assert.equal((await call(sent.data.message.attachment.url,{as:recipient})).response.status,404);
+  const pdf=new FormData();pdf.set('recipientId',recipient.id);pdf.set('text','');pdf.set('replyToId','');
+  pdf.set('file',new Blob(['%PDF-1.4\n%%EOF'],{type:'application/pdf'}),'notes.pdf');
+  const pdfSent=await call('/api/chat/attachments',{method:'POST',body:pdf});
+  assert.equal(pdfSent.response.status,201);
+  const pdfDownload=await call(pdfSent.data.message.attachment.url,{as:recipient});
+  assert.equal(pdfDownload.response.status,200);
+  assert.match(pdfDownload.response.headers.get('content-disposition'),/^attachment;/);
+  assert.equal(pdfDownload.response.headers.get('x-content-type-options'),'nosniff');
 });
 
 test('chat file type is verified from bytes and cannot be disguised with a safe filename',async t=>{

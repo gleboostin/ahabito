@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { isIP } from 'node:net';
 import { createReadStream } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
@@ -66,12 +67,13 @@ export function createStaticServer({ directory = resolve('dist'), production = f
           if (Array.isArray(value)) for (const item of value) headers.append(name, item);
           else if (value !== undefined) headers.set(name, value);
         }
-        // Rate limits key on cf-connecting-ip. Off Cloudflare, never trust a
-        // client-sent value; use the address reported by Railway's edge proxy.
+        // Only an explicitly trusted proxy may supply an address. The proxy
+        // must replace X-Real-IP and direct access to this server must be blocked.
         headers.delete('cf-connecting-ip');
-        const clientAddress = req.headers['x-real-ip']?.trim()
-          || req.headers['x-forwarded-for']?.split(',')[0]?.trim()
-          || req.socket.remoteAddress;
+        const remote = req.socket.remoteAddress || '';
+        const trusted = (env.TRUSTED_PROXY_IPS || '').split(',').map(value => value.trim()).filter(Boolean);
+        const reported = typeof req.headers['x-real-ip'] === 'string' ? req.headers['x-real-ip'].trim() : '';
+        const clientAddress = trusted.includes(remote) && isIP(reported) ? reported : remote;
         if (clientAddress) headers.set('cf-connecting-ip', clientAddress);
         const proto = req.headers['x-forwarded-proto']?.split(',')[0]?.trim() || (production ? 'https' : 'http');
         const host = req.headers['x-forwarded-host']?.split(',')[0]?.trim() || req.headers.host || 'localhost';

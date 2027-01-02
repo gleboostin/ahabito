@@ -379,7 +379,7 @@ async function getAttachment(request,env,{user,now,url}){
   const inline=row.media_type.startsWith('image/');
   return new Response(object.body,{status:200,headers:{
     ...SECURITY_HEADERS,'Content-Type':row.media_type,'Content-Length':String(row.size_bytes),
-    'Content-Disposition':contentDisposition(row.file_name,inline?'inline':'attachment'),
+    'Content-Disposition':contentDisposition(row.file_name,inline),
     'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin',
     // sandbox: a PDF or image opened directly never runs script with the site's origin.
     'Content-Security-Policy':"default-src 'none'; img-src 'self'; frame-ancestors 'none'; sandbox",

@@ -282,6 +282,9 @@ test('daily address caps skip loopback and stop a single remote address', async 
     await dailyAddressLimit(from('198.51.100.4'), env, 'signup', 2, now);
     await assert.rejects(dailyAddressLimit(from('198.51.100.4'), env, 'signup', 2, now), error => error.status === 429);
     await dailyAddressLimit(from('198.51.100.5'), env, 'signup', 2, now);
+    const production = { ...env, RAILWAY_ENVIRONMENT: 'production' };
+    await dailyAddressLimit(from('127.0.0.1'), production, 'signup-production', 1, now);
+    await assert.rejects(dailyAddressLimit(from('127.0.0.1'), production, 'signup-production', 1, now), error => error.status === 429);
   } finally { db.close(); }
 });
 
